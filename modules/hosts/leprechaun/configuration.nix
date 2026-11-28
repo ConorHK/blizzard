@@ -47,6 +47,7 @@
         containerSmoke.dataset = "fast/data";
 
         clumbo-dnd = {
+          enable = true;
           hostname = "clumbonuts.ing";
           tunnelId = "2645cfd0-6da5-4e94-b500-1a51564d57ee";
           oidc = {
