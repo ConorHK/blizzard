@@ -68,7 +68,10 @@
       blizzard = {
         bitbang.shareMembers = [ "goose" ];
         # abhartach has no service-data repository.
-        clumbo-dnd.backupJob = "home";
+        clumbo-dnd = {
+          backupJob = "home";
+          hostname = "clumbonuts.ing";
+        };
         backup.jobs.home = {
           passwordFile = config.age.secrets.home-backup-password.path;
           environmentFile = config.age.secrets.home-backup-b2.path;
