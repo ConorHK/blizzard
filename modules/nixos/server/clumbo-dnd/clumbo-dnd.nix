@@ -1,5 +1,10 @@
 { inputs, ... }:
 {
+  flake.monitoringChecks.clumbo-dnd = {
+    name = "clumbo-dnd";
+    url = "https://clumbonuts.ing";
+  };
+
   flake.modules.nixos.clumbo-dnd =
     {
       config,
