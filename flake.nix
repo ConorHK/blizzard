@@ -5,6 +5,10 @@
     agenix-rekey.url = "github:oddlama/agenix-rekey";
     agenix.inputs.nixpkgs.follows = "nixpkgs";
     agenix.url = "github:ryantm/agenix";
+    clumbo-dnd = {
+      url = "github:ConorHK/clumbo-dnd";
+      flake = false;
+    };
     crash.inputs.nixpkgs.follows = "nixpkgs";
     crash.url = "github:RGBCube/crash";
     determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";

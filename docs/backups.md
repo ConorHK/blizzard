@@ -111,6 +111,10 @@ Restore needs the restic password, then each app's own backup passphrase.
 was off happens at next boot. There is no freshness alert, since desktops
 sit off for days; the failure alert and restore drill still run.
 
+abhartach has no `service-data` repository, so it sets
+`blizzard.clumbo-dnd.backupJob = "home"`. The clumbo-dnd database dump
+then goes into the `home` job.
+
 ## puca
 
 puca stores only the backups Home Assistant makes itself, from

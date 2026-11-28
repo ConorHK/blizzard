@@ -15,6 +15,7 @@
       bitbang
       cachix
       clip
+      clumbo-dnd
       cnvim
       desktop
       gaming
