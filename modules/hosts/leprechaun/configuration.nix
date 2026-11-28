@@ -48,6 +48,7 @@
 
         clumbo-dnd = {
           hostname = "clumbonuts.ing";
+          tunnelId = "2645cfd0-6da5-4e94-b500-1a51564d57ee";
           oidc = {
             issuer = "https://cold-poetry-a4ab.cloudflareaccess.com/cdn-cgi/access/sso/oidc/1df6cde0f5ae01cdd5fb967dd6d0da20d5faaef51fdcb9339b9ed4c27f1b69ed";
             clientId = "1df6cde0f5ae01cdd5fb967dd6d0da20d5faaef51fdcb9339b9ed4c27f1b69ed";
