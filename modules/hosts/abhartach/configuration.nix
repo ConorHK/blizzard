@@ -67,15 +67,6 @@
 
       blizzard = {
         bitbang.shareMembers = [ "goose" ];
-        # abhartach has no service-data repository.
-        clumbo-dnd = {
-          backupJob = "home";
-          hostname = "clumbonuts.ing";
-          oidc = {
-            issuer = "https://cold-poetry-a4ab.cloudflareaccess.com/cdn-cgi/access/sso/oidc/1df6cde0f5ae01cdd5fb967dd6d0da20d5faaef51fdcb9339b9ed4c27f1b69ed";
-            clientId = "1df6cde0f5ae01cdd5fb967dd6d0da20d5faaef51fdcb9339b9ed4c27f1b69ed";
-          };
-        };
         backup.jobs.home = {
           passwordFile = config.age.secrets.home-backup-password.path;
           environmentFile = config.age.secrets.home-backup-b2.path;

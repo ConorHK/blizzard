@@ -11,7 +11,7 @@
       cfg = config.blizzard.clumbo-dnd;
       app = pkgs.callPackage "${inputs.clumbo-dnd}/package.nix" { };
       stateDir = "/var/lib/clumbo-dnd";
-      dumpDir = "${stateDir}/dumps";
+      dumpDir = "${config.blizzard.storage.data}/clumbo-dnd-dumps";
 
       dump = pkgs.writeShellApplication {
         name = "clumbo-dnd-db-dump";
@@ -23,7 +23,6 @@
           db="${stateDir}/clumbo.sqlite"
           # sqlite3 would create an empty file.
           [ -s "$db" ] || { echo "missing $db" >&2; exit 1; }
-          mkdir -p "${dumpDir}"
           sqlite3 "$db" ".backup '${dumpDir}/clumbo.sqlite.tmp'"
           mv -f "${dumpDir}/clumbo.sqlite.tmp" "${dumpDir}/clumbo.sqlite"
         '';
@@ -80,12 +79,6 @@
             description = "OIDC client ID.";
           };
         };
-
-        backupJob = lib.mkOption {
-          type = lib.types.str;
-          default = "service-data";
-          description = "Backup job that stores the database dump.";
-        };
       };
 
       config = lib.mkIf cfg.enable {
@@ -103,6 +96,9 @@
         };
 
         systemd = {
+          # setgid: dumps inherit the backup user's group.
+          tmpfiles.rules = [ "d ${dumpDir} 2750 clumbo-dnd containers -" ];
+
           services.clumbo-dnd = {
             description = "Clumbo DnD server";
             wantedBy = [ "multi-user.target" ];
@@ -131,14 +127,15 @@
           services.clumbo-dnd-db-dump = {
             description = "Dump the clumbo-dnd database";
             unitConfig.OnFailure = "alert-failure@clumbo-dnd-db-dump.service";
-            # A timer missed while the host was off fires at boot beside the backup's.
-            before = [ "restic-backups-${cfg.backupJob}.service" ];
+            before = [ "restic-backups-service-data.service" ];
             serviceConfig = hardening // {
               Type = "oneshot";
               User = "clumbo-dnd";
               Group = "clumbo-dnd";
               StateDirectory = "clumbo-dnd";
               StateDirectoryMode = "0700";
+              UMask = "0027";
+              ReadWritePaths = [ dumpDir ];
               ExecStart = lib.getExe dump;
             };
           };
@@ -155,7 +152,7 @@
         };
 
         # A live copy of the WAL database can tear; the dump cannot.
-        blizzard.backup.jobs.${cfg.backupJob}.dumpPaths = [ dumpDir ];
+        blizzard.backup.jobs.service-data.dumpPaths = [ dumpDir ];
 
         services.cloudflared = {
           enable = true;

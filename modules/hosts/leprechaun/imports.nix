@@ -29,6 +29,7 @@
       changedetection
       clip
       clip-server
+      clumbo-dnd
       dawarich
       duckdns
       freshrss
