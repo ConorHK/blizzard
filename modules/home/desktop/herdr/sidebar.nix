@@ -106,7 +106,7 @@
         ];
       };
       # An invisible floating copy of the canvas mod: it opens the canvas on a new show_ui and
-      # keeps it open or closed per space.
+      # keeps it open or closed per terminal.
       canvasWatch = {
         id = "canvas-watch";
         content = {
@@ -172,7 +172,11 @@
         xdg.configFile =
           modFiles "tree" ./tree // modFiles "canvas" ./canvas // modFiles "sidebar-tabs" ./sidebar-tabs;
 
-        programs.herdr-app.keys.global."ctrl-shift-g" = "layout.toggle:canvas";
+        programs.herdr-app.keys.global = {
+          "ctrl-shift-g" = "layout.toggle:canvas";
+          # Ties the focused pane to the one before it, so both share one canvas.
+          "ctrl-shift-y" = "canvas.tie";
+        };
         programs.pi.showUi.enable = true;
 
         # Herdr draws no SVG reached through a store symlink, so the icons are copied.

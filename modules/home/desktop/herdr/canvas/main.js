@@ -2,7 +2,9 @@
 // documents, images, tables and status cards. The agent writes them per herdr-core terminal.
 import { View, div, image } from "gpui-kit";
 import { h_flex, v_flex, TextView } from "gpui-base";
-import { exec, focused, home, layout, notify, props, run, setShared, shared, spaces, terminals, theme } from "herdr";
+import {
+  exec, focused, home, layout, nextCommand, notify, panes, props, run, setShared, shared, spaces, terminals, theme,
+} from "herdr";
 import { ago, openUrl } from "./util.js";
 import { safeUrl } from "./safe.js";
 import { SAMPLE } from "./sample.js";
@@ -67,40 +69,99 @@ function uiLabels() {
   return out;
 }
 
-// Whether each visited space has the canvas open, by space id.
-const OPEN = "canvas.open";
+// Whether each terminal had the canvas open when last focused, by address.
+const OPEN = "canvas.open.terminal";
+// Tied terminals share the canvas of the terminal they point at, by address.
+const TIES = "canvas.ties";
+// Bumped on every hide, so the canvas body slides in on its next show.
+const HIDES = "canvas.hides";
+const SLIDE_MS = 180;
 
 function canvasShown() {
   const column = find(layout(), "canvas");
   return Boolean(column) && !column.hidden;
 }
 
+// The terminal whose page and open state the focused terminal shares.
+function canvasOwner(address) {
+  return (address && shared(TIES)?.[address]) || address;
+}
+
+// Keeps only the entries whose terminal is still alive.
+function liveOnly(map) {
+  const live = new Set(terminals().map((t) => t.address));
+  const kept = {};
+  for (const [k, v] of Object.entries(map ?? {})) if (live.has(k)) kept[k] = v;
+  return kept;
+}
+
+function paneName(address) {
+  return panes().find((p) => p.terminal === address)?.title || address;
+}
+
 // An invisible copy that is always running, so the canvas opens even before it was ever shown:
 // a new show_ui from the focused terminal shows it. The hidden canvas copy cannot do this, since
 // a block's mod starts only when it first shows.
-// The canvas column belongs to the whole window, so this copy also shows and hides it as the
-// focused space changes: each space keeps the canvas as it was left there, and a space that
-// never had it starts closed.
+// The canvas column belongs to the whole window, so this copy also shows and hides it as focus
+// moves between terminals: each terminal, or group of tied terminals, keeps the canvas as it was
+// left there, and one that never had it starts closed.
 class Watch {
   constructor(cx) {
     this.seen = uiLabels();
-    this.space = undefined;
+    this.terminal = undefined;
+    this.focus = null;
+    this.previous = null;
+    this.shown = canvasShown();
     this.pending = null;
     cx.timer.every(1000, () => this.tick());
+    cx.spawn(async () => {
+      for (;;) if ((await nextCommand()) === "tie") this.tie();
+    });
+  }
+
+  // Ties the focused terminal to the one focused before it, or unties it.
+  tie() {
+    const here = focused()?.terminal ?? null;
+    if (!here) return;
+    const ties = liveOnly(shared(TIES));
+    if (ties[here]) {
+      delete ties[here];
+      setShared(TIES, ties);
+      notify({ title: "Canvas untied", level: "info" });
+      return;
+    }
+    const owner = canvasOwner(this.previous);
+    if (!owner || owner === here) {
+      notify({ title: "Focus the pane to tie to first", level: "warning" });
+      return;
+    }
+    ties[here] = owner;
+    // Terminals tied to this one follow it to the new owner.
+    for (const k of Object.keys(ties)) if (ties[k] === here) ties[k] = owner;
+    setShared(TIES, ties);
+    notify({ title: `Canvas tied to ${paneName(owner)}`, level: "info" });
   }
 
   sync() {
-    const space = focused()?.space ?? null;
-    if (!space) return;
     const shown = canvasShown();
+    if (this.shown && !shown) setShared(HIDES, (Number(shared(HIDES)) || 0) + 1);
+    this.shown = shown;
+    // A mod pane has no terminal, so the canvas stays as it is.
+    const focus = focused()?.terminal ?? null;
+    if (!focus) return;
+    if (focus !== this.focus) {
+      this.previous = this.focus;
+      this.focus = focus;
+    }
+    const terminal = canvasOwner(focus);
     const open = shared(OPEN) ?? {};
-    if (space !== this.space) {
-      const first = this.space === undefined;
-      this.space = space;
+    if (terminal !== this.terminal) {
+      const first = this.terminal === undefined;
+      this.terminal = terminal;
       this.pending = null;
-      // At startup a space with nothing saved keeps what the layout shows.
-      if (!(first && !(space in open))) {
-        const want = Boolean(open[space]);
+      // At startup a terminal with nothing saved keeps what the layout shows.
+      if (!(first && !(terminal in open))) {
+        const want = Boolean(open[terminal]);
         if (want !== shown) {
           this.pending = { want, until: Date.now() + 1000 };
           run(want ? "layout.show" : "layout.hide", { id: "canvas" });
@@ -113,14 +174,14 @@ class Watch {
       if (this.pending.want !== shown && Date.now() < this.pending.until) return;
       this.pending = null;
     }
-    if (open[space] === shown) return;
-    setShared(OPEN, { ...open, [space]: shown });
+    if (open[terminal] === shown) return;
+    setShared(OPEN, { ...liveOnly(open), [terminal]: shown });
   }
 
   tick() {
     this.sync();
     const now = uiLabels();
-    const address = focused()?.terminal;
+    const address = canvasOwner(focused()?.terminal);
     const value = address ? now.get(address) : null;
     if (value && value !== (this.seen.get(address) ?? null) && !canvasShown()) {
       run("layout.show", { id: "canvas" });
@@ -143,6 +204,8 @@ export default class Canvas extends View {
     this.text = null;
     this.data = null;
     this.sample = false;
+    this.hides = undefined;
+    this.slide = 0;
     this.refresh(cx);
     cx.timer.every(POLL_MS, (cx) => this.refresh(cx));
   }
@@ -150,7 +213,7 @@ export default class Canvas extends View {
   refresh(cx) {
     // A hidden copy keeps its timer, so it skips the read on the other machine.
     if (find(layout(), "canvas")?.hidden) return;
-    const address = focused()?.terminal ?? null;
+    const address = canvasOwner(focused()?.terminal) ?? null;
     cx.spawn(async (cx) => {
       let text = "";
       if (address) {
@@ -267,11 +330,21 @@ export default class Canvas extends View {
     }
   }
 
-  render(_cx) {
+  render(cx) {
     if (this.watch) {
-      // A space switch re-renders this copy, which is sooner than its next tick.
+      // A focus change re-renders this copy, which is sooner than its next tick.
       this.watch.sync();
       return div();
+    }
+    // The first draw after a hide starts off to the right, and the transition moves it in.
+    const hides = Number(shared(HIDES)) || 0;
+    if (hides !== this.hides && canvasShown()) {
+      this.hides = hides;
+      this.slide = this.width ?? 440;
+      cx.timer.after(16, (cx) => {
+        this.slide = 0;
+        cx.notify();
+      });
     }
     const t = theme();
     const data = this.sample ? SAMPLE : this.data;
@@ -295,7 +368,9 @@ export default class Canvas extends View {
       : v_flex().px(10).gap(8).text_size(13).text_color(t.dim)
         .child(div().child(this.address ? "This session has not drawn anything yet." : "Focus a terminal."))
         .child(div().child("Ask the agent to show something here, for example: show me that design doc beside the session."));
-    return v_flex().id("canvas-root").size_full().py(6).gap(8).bg(t.chrome).text_color(t.foreground)
+    return v_flex().id("canvas-root").size_full().relative().left(this.slide)
+      .transition("left", { duration: SLIDE_MS, easing: "ease-out" })
+      .py(6).gap(8).bg(t.chrome).text_color(t.foreground)
       .on_size_change((size, cx) => {
         if (size.width === this.width) return;
         this.width = size.width;
