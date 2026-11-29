@@ -87,43 +87,17 @@
         ];
         text = builtins.readFile ./portal-invite.sh;
       };
-
-      hardening = {
-        DynamicUser = true;
-        CapabilityBoundingSet = [ "" ];
-        LockPersonality = true;
-        NoNewPrivileges = true;
-        PrivateDevices = true;
-        PrivateTmp = true;
-        PrivateUsers = true;
-        ProtectClock = true;
-        ProtectControlGroups = true;
-        ProtectHome = true;
-        ProtectHostname = true;
-        ProtectKernelLogs = true;
-        ProtectKernelModules = true;
-        ProtectKernelTunables = true;
-        ProtectProc = "invisible";
-        ProtectSystem = "strict";
-        RestrictAddressFamilies = [
-          "AF_INET"
-          "AF_INET6"
-          "AF_UNIX"
-        ];
-        RestrictNamespaces = true;
-        RestrictRealtime = true;
-        RestrictSUIDSGID = true;
-        SystemCallArchitectures = "native";
-        SystemCallFilter = [
-          "@system-service"
-          "~@privileged"
-        ];
-      };
     in
     {
       age.secrets = {
         matrix-gateway-env.rekeyFile = ./secrets/matrix-gateway-env.age;
         matrix-portal-invite-env.rekeyFile = ./secrets/matrix-portal-invite-env.age;
+      };
+
+      blizzard.hardening = {
+        # pi runs on Node, whose JIT needs writable executable memory.
+        matrix-gateway.jit = true;
+        matrix-portal-invite = { };
       };
 
       systemd = {
@@ -158,7 +132,9 @@
             PI_TELEMETRY = "0";
           };
 
-          serviceConfig = hardening // {
+          serviceConfig = {
+            DynamicUser = true;
+            PrivateUsers = true;
             ExecStart = lib.getExe package;
             EnvironmentFile = config.age.secrets.matrix-gateway-env.path;
             Restart = "on-failure";
@@ -167,8 +143,6 @@
             StateDirectoryMode = "0700";
             RuntimeDirectory = "matrix-gateway";
             RuntimeDirectoryMode = "0700";
-            # pi runs on Node, whose JIT needs writable executable memory.
-            MemoryDenyWriteExecute = false;
           };
         };
 
@@ -183,11 +157,12 @@
             BRIDGE_BOTS = builtins.toJSON bridgeBots;
           };
 
-          serviceConfig = hardening // {
+          serviceConfig = {
+            DynamicUser = true;
+            PrivateUsers = true;
             Type = "oneshot";
             ExecStart = lib.getExe portalInvite;
             EnvironmentFile = config.age.secrets.matrix-portal-invite-env.path;
-            MemoryDenyWriteExecute = true;
           };
         };
 

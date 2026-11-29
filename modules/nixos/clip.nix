@@ -121,17 +121,10 @@ in
             DynamicUser = true;
             StateDirectory = "clip";
             Restart = "always";
-            ProtectSystem = "strict";
-            ProtectHome = true;
-            PrivateDevices = true;
-            NoNewPrivileges = true;
-            RestrictAddressFamilies = [
-              "AF_INET"
-              "AF_INET6"
-            ];
-            SystemCallFilter = [ "@system-service" ];
           };
         };
+
+        blizzard.hardening.clip = { };
 
       };
 

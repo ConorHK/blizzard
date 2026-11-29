@@ -5,6 +5,7 @@
     inputs.nixos-facter-modules.nixosModules.facter
 
     agenix
+    hardening
     alerts
     alerts-secret
     disk-alerts

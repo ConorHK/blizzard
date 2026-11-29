@@ -12,13 +12,17 @@
             imports = with config.flake.modules.nixos; [
               clip
               clip-server
+              hardening
             ];
             networking.firewall.trustedInterfaces = [ "eth1" ];
           };
 
           # Same service behind the stock firewall: proves the port is never opened.
           sealed = {
-            imports = [ config.flake.modules.nixos.clip-server ];
+            imports = with config.flake.modules.nixos; [
+              clip-server
+              hardening
+            ];
             environment.systemPackages = [ pkgs.curl ];
           };
 

@@ -32,25 +32,6 @@
           mv -f "${dumpDir}/clumbo.sqlite.tmp" "${dumpDir}/clumbo.sqlite"
         '';
       };
-
-      hardening = {
-        NoNewPrivileges = true;
-        PrivateDevices = true;
-        PrivateTmp = true;
-        ProtectSystem = "strict";
-        ProtectHome = true;
-        ProtectKernelTunables = true;
-        ProtectKernelModules = true;
-        ProtectControlGroups = true;
-        RestrictAddressFamilies = [
-          "AF_INET"
-          "AF_INET6"
-          "AF_UNIX"
-        ];
-        RestrictNamespaces = true;
-        LockPersonality = true;
-        RestrictRealtime = true;
-      };
     in
     {
       options.blizzard.clumbo-dnd = {
@@ -100,6 +81,17 @@
           groups.clumbo-dnd = { };
         };
 
+        blizzard.hardening = {
+          clumbo-dnd = {
+            jit = true;
+            confine = true;
+          };
+          clumbo-dnd-db-dump = {
+            confine = true;
+            network = false;
+          };
+        };
+
         systemd = {
           # setgid: dumps inherit the backup user's group.
           tmpfiles.rules = [ "d ${dumpDir} 2750 clumbo-dnd containers -" ];
@@ -117,7 +109,7 @@
               OIDC_CLIENT_ID = cfg.oidc.clientId;
               OIDC_CLIENT_SECRET_FILE = "%d/oidc-client-secret";
             };
-            serviceConfig = hardening // {
+            serviceConfig = {
               ExecStart = lib.getExe app;
               LoadCredential = "oidc-client-secret:${config.age.secrets.clumbo-dnd-oidc-secret.path}";
               User = "clumbo-dnd";
@@ -133,14 +125,14 @@
             description = "Dump the clumbo-dnd database";
             unitConfig.OnFailure = "alert-failure@clumbo-dnd-db-dump.service";
             before = [ "restic-backups-service-data.service" ];
-            serviceConfig = hardening // {
+            serviceConfig = {
               Type = "oneshot";
               User = "clumbo-dnd";
               Group = "clumbo-dnd";
               StateDirectory = "clumbo-dnd";
               StateDirectoryMode = "0700";
               UMask = "0027";
-              ReadWritePaths = [ dumpDir ];
+              BindPaths = [ dumpDir ];
               ExecStart = lib.getExe dump;
             };
           };
