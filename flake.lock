@@ -133,11 +133,11 @@
     "clumbo-dnd": {
       "flake": false,
       "locked": {
-        "lastModified": 1795977171,
-        "narHash": "sha256-hVqtm+cGpRa1ayXAo3HUa+R8Ks3lNr8LbELIULn7vMw=",
+        "lastModified": 1795977472,
+        "narHash": "sha256-faUG7/YJU/1avfVqeb0U+W0PZFMuOBiW382aW+JvMBA=",
         "owner": "ConorHK",
         "repo": "clumbo-dnd",
-        "rev": "16fa6c7308e6cc2744e5a9d250f16abcf560ded8",
+        "rev": "86f4e505b5645b08e700a8a81bb9f735f1a0dacb",
         "type": "github"
       },
       "original": {
