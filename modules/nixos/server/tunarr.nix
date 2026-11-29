@@ -53,7 +53,7 @@ in
             id=$(get custom-shows | jq -er --arg n "$show" '.[] | select(.name == $n) | .id')
             : >"$work/programs"
             while get "media-libraries/$library/programs?limit=1000&offset=$offset" >"$work/page"; do
-              jq -c '.result[] | {type: "content", duration, id}' "$work/page" >>"$work/programs"
+              jq -c '.result[] | select(.program.state == "ok") | {type: "content", duration, id}' "$work/page" >>"$work/programs"
               (( $(jq '.result | length' "$work/page") == 1000 )) || break
               offset=$(( offset + 1000 ))
             done
