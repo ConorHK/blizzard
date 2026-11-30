@@ -152,9 +152,18 @@ in
         };
       in
       {
-        age.secrets.arr-api-keys = {
-          rekeyFile = ./secrets/arr-api-keys.age;
-          owner = "containers";
+        age.secrets = {
+          arr-api-keys = {
+            rekeyFile = ./secrets/arr-api-keys.age;
+            owner = "containers";
+          };
+          # Recyclarr 9 will not start without a server API key.
+          recyclarr-api-key = {
+            rekeyFile = ./secrets/recyclarr-api-key.age;
+            owner = "containers";
+            generator.script =
+              { pkgs, ... }: ''echo "RECYCLARR_API_KEY=$(${pkgs.openssl}/bin/openssl rand -hex 32)"'';
+          };
         };
 
         networking.firewall.allowedTCPPorts = lib.pipe apps [
@@ -180,7 +189,10 @@ in
                 "${data}/recyclarr:/config"
                 "${recyclarrConfig}:/config/recyclarr.yml:ro"
               ];
-              environmentFiles = [ apiKeys ];
+              environmentFiles = [
+                apiKeys
+                config.age.secrets.recyclarr-api-key.path
+              ];
               environments.TZ = tz;
               user = "0:0";
               networks = [ "arr.network" ];
