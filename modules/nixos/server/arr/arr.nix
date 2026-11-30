@@ -124,6 +124,13 @@ in
                     enabled: true
         '';
 
+        # The server logs JSON when stdout is not a terminal.
+        recyclarrSettings = pkgs.writeText "settings.yml" ''
+          server:
+            logging:
+              format: text
+        '';
+
         lan = config.networking.ipv4.address;
 
         hotioEnv = {
@@ -188,6 +195,7 @@ in
               volumes = [
                 "${data}/recyclarr:/config"
                 "${recyclarrConfig}:/config/recyclarr.yml:ro"
+                "${recyclarrSettings}:/config/settings.yml:ro"
               ];
               environmentFiles = [
                 apiKeys
