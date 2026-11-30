@@ -47,7 +47,7 @@ in
 
         containers.navidrome.containerConfig = {
           # renovate: datasource=docker depName=docker.io/deluan/navidrome
-          image = "docker.io/deluan/navidrome:0.64.2";
+          image = "docker.io/deluan/navidrome:0.65.0";
           publishPorts = [ "127.0.0.1:${toString port}:4533" ];
           volumes = [
             "${dataDir}:/data"
