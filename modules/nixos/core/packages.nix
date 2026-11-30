@@ -5,6 +5,7 @@
       environment.systemPackages = lib.attrValues {
         inherit (pkgs)
           dig
+          dix
           file
           git
           killall
