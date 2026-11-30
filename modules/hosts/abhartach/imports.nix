@@ -22,6 +22,7 @@
       home-manager
       kubernetes
       kvm-amd
+      ncps-client
       nixbuild
       pi
       secure-boot

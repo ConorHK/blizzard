@@ -49,6 +49,7 @@
       mealie
       nextdns
       navidrome
+      ncps
       nginx
       nord-exit
       nvidia

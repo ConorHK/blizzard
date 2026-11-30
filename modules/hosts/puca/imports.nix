@@ -29,6 +29,7 @@ in
       backup-b2
       backup-secrets
       bluetooth
+      ncps-client
       github-nix-access
       grub-boot
       home-assistant
