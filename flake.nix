@@ -1,7 +1,9 @@
 {
   description = "blizzard - nix dot files";
   inputs = {
+    agenix-rekey.inputs.flake-parts.follows = "flake-parts";
     agenix-rekey.inputs.nixpkgs.follows = "nixpkgs";
+    agenix-rekey.inputs.treefmt-nix.follows = "treefmt-nix";
     agenix-rekey.url = "github:oddlama/agenix-rekey";
     agenix.inputs.nixpkgs.follows = "nixpkgs";
     agenix.url = "github:ryantm/agenix";
@@ -23,6 +25,7 @@
     import-tree.url = "github:vic/import-tree";
     lanzaboote.inputs.nixpkgs.follows = "nixpkgs";
     lanzaboote.url = "github:nix-community/lanzaboote";
+    neovim-nightly-overlay.inputs.flake-parts.follows = "flake-parts";
     neovim-nightly-overlay.inputs.nixpkgs.follows = "nixpkgs";
     neovim-nightly-overlay.url = "github:nix-community/neovim-nightly-overlay";
     nix-gaming.inputs.flake-parts.follows = "flake-parts";
@@ -46,6 +49,7 @@
     quadlet-nix.url = "github:SEIAROTg/quadlet-nix";
     stylix.inputs.flake-parts.follows = "flake-parts";
     stylix.inputs.nixpkgs.follows = "nixpkgs";
+    stylix.inputs.systems.follows = "crash/systems";
     stylix.url = "github:danth/stylix";
     textfox.inputs.nixpkgs.follows = "nixpkgs";
     textfox.url = "github:adriankarlen/textfox";
