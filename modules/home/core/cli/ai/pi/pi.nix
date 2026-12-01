@@ -72,11 +72,6 @@ topLevel: {
           default = { };
           description = "Instruction files concatenated into ~/.pi/agent/AGENTS.md.";
         };
-        skills = lib.mkOption {
-          type = lib.types.attrsOf lib.types.path;
-          default = { };
-          description = "Skill directories installed to ~/.pi/agent/skills/<name>/.";
-        };
         themes = lib.mkOption {
           type = lib.types.attrsOf lib.types.path;
           default = { };
@@ -143,9 +138,6 @@ topLevel: {
             // lib.mapAttrs' (
               name: src: lib.nameValuePair ".pi/agent/extensions/${name}" { source = src; }
             ) cfg.extensionDirs
-            // lib.mapAttrs' (
-              name: src: lib.nameValuePair ".pi/agent/skills/${name}" { source = src; }
-            ) cfg.skills
             // lib.mapAttrs' (
               name: src: lib.nameValuePair ".pi/agent/themes/${name}.json" { source = src; }
             ) cfg.themes

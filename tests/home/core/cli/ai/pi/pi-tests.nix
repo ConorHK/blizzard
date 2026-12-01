@@ -133,8 +133,18 @@
         let
           pi = home.config.programs.pi;
           json = pkgs.formats.json { };
-          agentFiles = lib.filter (file: file.enable && lib.hasPrefix ".pi/agent/" file.target) (
-            lib.attrValues home.config.home.file
+          under =
+            prefix:
+            lib.filter (file: file.enable && lib.hasPrefix prefix file.target) (
+              lib.attrValues home.config.home.file
+            );
+          agentFiles = under ".pi/agent/";
+          # pi also reads the skill folder that every harness shares.
+          sharedSkills = pkgs.linkFarm "pi-shared-skills-${name}" (
+            map (file: {
+              name = lib.removePrefix ".agents/skills/" file.target;
+              path = file.source;
+            }) (under ".agents/skills/")
           );
           # Activation writes these, not home.file.
           written = {
@@ -159,7 +169,8 @@
         pkgs.runCommand "pi-extensions-${name}" { nativeBuildInputs = [ pkgs.nodejs-slim ]; } ''
           export HOME=$TMPDIR/home PI_CODING_AGENT_DIR=$TMPDIR/agent
           export PI_OFFLINE=1 PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0
-          mkdir -p $HOME
+          mkdir -p $HOME/.agents
+          cp -rL ${sharedSkills} $HOME/.agents/skills
           cp -rL ${agentDir} $PI_CODING_AGENT_DIR
           chmod -R u+w $PI_CODING_AGENT_DIR
 
@@ -176,7 +187,7 @@
             exit 1
           fi
 
-          SKILLS=${lib.escapeShellArg (lib.concatStringsSep " " (lib.attrNames pi.skills))} \
+          SKILLS=${lib.escapeShellArg (lib.concatStringsSep " " (lib.attrNames home.config.programs.ai.skills))} \
             node ${driver} ${lib.getExe pi.package} ${lib.escapeShellArgs pi.settings.packages}
           touch $out
         '';

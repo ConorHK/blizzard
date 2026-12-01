@@ -65,6 +65,7 @@ puca, leprechaun, bananach and sluagh auto-upgrade daily from the `deployed` bra
 - Write Nix that passes statix. Run `nix build .#checks.x86_64-linux.pre-commit` before committing. Common miss: repeated keys (W20), so group `xdg.configFile.a` and `xdg.configFile.b` into one `xdg.configFile = { ... };`.
 - `pipe-operators` is enabled; statix cannot parse it, so affected files sit in its ignore list in `modules/flake/checks.nix`.
 - npm-sourced pi extensions are pinned in `modules/home/core/cli/ai/pi/npm/package.json`; Renovate bumps them and the lockfile. To add one, add it there, run `npm install --package-lock-only --ignore-scripts` in that directory (its `.npmrc` pins the public registry and skips peers), then build it with `flake.lib.mkPiExtension pkgs "<name>" { }`. The `pi-extensions-<home>` checks load every extension in headless pi.
+- Agent skills are harness agnostic. Add one to `programs.ai.skills` (`modules/home/core/cli/ai/skills.nix`), which installs it for every harness, not to one harness's skill folder.
 - Program config goes in a wrapper (`modules/wrappers/`), not in a new Home Manager `programs.*` block. `docs/wrappers.md` has the steps for moving an existing one.
 - Container images carry a `# renovate: datasource=docker depName=...` comment on the line above `image =`, or Renovate never updates them.
 - Every public nginx vhost needs a `flake.monitoringChecks` entry or a `blizzard.monitoring.exempt` entry; the build fails otherwise.

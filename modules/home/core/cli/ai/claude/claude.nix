@@ -90,23 +90,12 @@
       ) config.programs.pi.rules;
     in
     {
-      home = {
-        packages = [ pkgs.claude-code ];
+      home.packages = [ pkgs.claude-code ];
 
-        # Claude Code misses a skill whose folder is a symlink, so link the files inside.
-        file = lib.mapAttrs' (
-          name: src:
-          lib.nameValuePair ".claude/skills/${name}" {
-            source = src;
-            recursive = true;
-          }
-        ) config.programs.pi.skills;
-
-        # Writable copy: Claude Code rewrites settings.json.
-        activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          run install -Dm644 ${settingsFile} ${home}/.claude/settings.json
-          ${lib.concatStringsSep "\n" ruleInstalls}
-        '';
-      };
+      # Writable copy: Claude Code rewrites settings.json.
+      home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        run install -Dm644 ${settingsFile} ${home}/.claude/settings.json
+        ${lib.concatStringsSep "\n" ruleInstalls}
+      '';
     };
 }

@@ -22,15 +22,17 @@ in
     in
     {
       imports = [ config.flake.modules.homeManager.pi ];
-      programs.pi = {
-        inherit rules;
-        skills.simple-english = "${simpleEnglish}/skills/simple-english";
-        settings = lib.mapAttrs (_: lib.mkDefault) {
-          defaultProvider = "claude-bridge";
-          defaultModel = "claude-opus-5-5";
-          defaultThinkingLevel = "medium";
+      programs = {
+        ai.skills.simple-english = "${simpleEnglish}/skills/simple-english";
+        pi = {
+          inherit rules;
+          settings = lib.mapAttrs (_: lib.mkDefault) {
+            defaultProvider = "claude-bridge";
+            defaultModel = "claude-opus-5-5";
+            defaultThinkingLevel = "medium";
+          };
+          advisor.settings.model = lib.mkDefault "claude-bridge/claude-sonnet-5-5";
         };
-        advisor.settings.model = lib.mkDefault "claude-bridge/claude-sonnet-5-5";
       };
     };
 }
