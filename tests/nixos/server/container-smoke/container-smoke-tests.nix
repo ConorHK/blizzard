@@ -94,7 +94,7 @@
               skip = [ "online" ];
             };
 
-            home-manager.users.containers.virtualisation.quadlet.containers = {
+            blizzard.quadlet.containers = {
               db = container [
                 "sh"
                 "-c"

@@ -15,7 +15,7 @@ in
       dataDir = "${config.blizzard.storage.data}/changedetection";
     in
     {
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         networks.changedetection.networkConfig = { };
 
         containers = {

@@ -42,7 +42,7 @@ in
         "d ${media}/music 0775 containers containers -"
       ];
 
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         networks.navidrome.networkConfig = { };
 
         containers.navidrome.containerConfig = {

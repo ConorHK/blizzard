@@ -13,7 +13,7 @@ _topLevel: {
         allowedUDPPorts = [ 7777 ];
       };
 
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         networks.satisfactory.networkConfig = { };
 
         containers.satisfactory.autoStart = false;

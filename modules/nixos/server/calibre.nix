@@ -31,7 +31,7 @@ in
         booksDir = "${config.blizzard.storage.media}/books";
       in
       {
-        home-manager.users.containers.virtualisation.quadlet = {
+        blizzard.quadlet = {
           networks.calibre.networkConfig = { };
 
           containers = {

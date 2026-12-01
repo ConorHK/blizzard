@@ -7,7 +7,7 @@ _: {
         owner = "containers";
       };
 
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         containers.immich-stack.containerConfig = {
           # renovate: datasource=docker depName=docker.io/majorfi/immich-stack
           image = "docker.io/majorfi/immich-stack:0.2.44";

@@ -70,7 +70,7 @@ in
         owner = "containers";
       };
 
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         networks.dawarich.networkConfig = { };
 
         containers = {
@@ -139,34 +139,24 @@ in
         };
       };
 
-      home-manager.users.containers.systemd.user = {
-        services.dawarich-db-dump = {
-          Unit.Description = "Dump the Dawarich Postgres database";
-          Service = {
-            Type = "oneshot";
-            ExecStart = "${dbDump}/bin/dawarich-db-dump";
-          };
-        };
-        timers.dawarich-db-dump = {
-          Unit.Description = "Daily Dawarich Postgres dump";
+      blizzard = {
+        containerJobs.dawarich-db-dump = {
+          description = "Dump the Dawarich Postgres database";
+          command = "${dbDump}/bin/dawarich-db-dump";
           # Ahead of the 03:00 restic run so it captures a fresh dump.
-          Timer = {
-            OnCalendar = "02:45";
-            Persistent = true;
-          };
-          Install.WantedBy = [ "timers.target" ];
+          calendar = "02:45";
         };
-      };
 
-      # Back up the logical dump (not the live datadir) plus the app's file
-      # volumes. No pauseContainers: the dump is self-consistent, so the stack
-      # keeps running during the backup.
-      blizzard.backup.jobs.service-data = {
-        dumpPaths = [ "${dataDir}/dumps" ];
-        paths = [
-          "${dataDir}/storage"
-          "${dataDir}/watched"
-        ];
+        # Back up the logical dump (not the live datadir) plus the app's file
+        # volumes. No pauseContainers: the dump is self-consistent, so the stack
+        # keeps running during the backup.
+        backup.jobs.service-data = {
+          dumpPaths = [ "${dataDir}/dumps" ];
+          paths = [
+            "${dataDir}/storage"
+            "${dataDir}/watched"
+          ];
+        };
       };
 
       services.nginx.virtualHosts.${url} = {

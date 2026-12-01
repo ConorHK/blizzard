@@ -24,7 +24,7 @@ in
         "d ${dataDir}/cache 0750 containers containers -"
       ];
 
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         networks.jellyfin.networkConfig = { };
 
         containers.jellyfin.containerConfig = {

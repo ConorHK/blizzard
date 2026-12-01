@@ -48,8 +48,8 @@ in
       };
     in
     {
-      home-manager.users.containers = {
-        virtualisation.quadlet = {
+      blizzard = {
+        quadlet = {
           networks.photon.networkConfig = { };
 
           containers.photon.containerConfig = {
@@ -67,22 +67,10 @@ in
           };
         };
 
-        systemd.user = {
-          services.photon-refresh = {
-            Unit.Description = "Rebuild the Photon planet index";
-            Service = {
-              Type = "oneshot";
-              ExecStart = "${refresh}/bin/photon-refresh";
-            };
-          };
-          timers.photon-refresh = {
-            Unit.Description = "Semiannual Photon index rebuild";
-            Timer = {
-              OnCalendar = "*-01,07-01 04:00:00";
-              Persistent = true;
-            };
-            Install.WantedBy = [ "timers.target" ];
-          };
+        containerJobs.photon-refresh = {
+          description = "Rebuild the Photon planet index";
+          command = "${refresh}/bin/photon-refresh";
+          calendar = "*-01,07-01 04:00:00";
         };
       };
 

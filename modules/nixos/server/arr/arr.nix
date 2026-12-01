@@ -185,7 +185,7 @@ in
             "d ${media}/movies 0775 containers containers -"
           ];
 
-        home-manager.users.containers.virtualisation.quadlet = {
+        blizzard.quadlet = {
           networks.arr.networkConfig = { };
 
           containers = lib.mapAttrs (name: app: { containerConfig = appContainer name app; }) apps // {

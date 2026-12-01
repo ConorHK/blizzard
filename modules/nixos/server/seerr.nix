@@ -17,7 +17,7 @@ in
     {
       systemd.tmpfiles.rules = [ "d ${dataDir} 0750 containers containers -" ];
 
-      home-manager.users.containers.virtualisation.quadlet.containers.seerr.containerConfig = {
+      blizzard.quadlet.containers.seerr.containerConfig = {
         # renovate: datasource=docker depName=ghcr.io/seerr-team/seerr
         image = "ghcr.io/seerr-team/seerr:v3.5.2";
         publishPorts = [ "127.0.0.1:${toString port}:5055" ];

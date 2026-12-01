@@ -16,7 +16,7 @@ if ! git diff "$base" HEAD -- '*.nix' | grep -qE '^[+-][[:space:]]*image ='; the
 fi
 
 images() {
-  "${nix[@]}" eval --json "$1#nixosConfigurations.$host.config.home-manager.users.containers.virtualisation.quadlet.containers" \
+  "${nix[@]}" eval --json "$1#nixosConfigurations.$host.config.blizzard.quadlet.containers" \
     --apply 'builtins.mapAttrs (_: c: c.containerConfig.image)'
 }
 

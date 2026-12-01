@@ -21,7 +21,7 @@ in
         "d ${media}/youtube 0775 containers containers -"
       ];
 
-      home-manager.users.containers.virtualisation.quadlet.containers.pinchflat.containerConfig = {
+      blizzard.quadlet.containers.pinchflat.containerConfig = {
         # renovate: datasource=docker depName=ghcr.io/kieraneglin/pinchflat
         image = "ghcr.io/kieraneglin/pinchflat:v2025.6.6";
         publishPorts = [ "127.0.0.1:${toString port}:8945" ];

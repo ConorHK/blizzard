@@ -7,7 +7,7 @@
       ttsPort = 10200;
     in
     {
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         networks.kokoro.networkConfig = { };
 
         containers = {

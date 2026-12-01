@@ -14,7 +14,7 @@ in
       dataDir = "${config.blizzard.storage.data}/mealie";
     in
     {
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         networks.mealie.networkConfig = { };
 
         containers.mealie.containerConfig = {

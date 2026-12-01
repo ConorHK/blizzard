@@ -61,7 +61,7 @@ in
           };
         };
 
-        home-manager.users.containers.virtualisation.quadlet = {
+        blizzard.quadlet = {
           networks.arr.networkConfig = { };
 
           containers = {

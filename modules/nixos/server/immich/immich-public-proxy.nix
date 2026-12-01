@@ -55,7 +55,7 @@ in
       configFile = pkgs.writeText "ipp-config.json" (builtins.toJSON settings);
     in
     {
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         containers.immich-public-proxy.containerConfig = {
           # renovate: datasource=docker depName=docker.io/alangrainger/immich-public-proxy
           image = "docker.io/alangrainger/immich-public-proxy:4.2.0";

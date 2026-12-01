@@ -21,7 +21,7 @@ in
         "d ${dataDir}/extensions :0750 :containers :containers -"
       ];
 
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         networks.freshrss.networkConfig = { };
 
         containers.freshrss.containerConfig = {

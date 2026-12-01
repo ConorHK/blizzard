@@ -30,7 +30,7 @@ _: {
       # Direct LAN path for peers, else DERP.
       networking.firewall.allowedUDPPorts = [ tailscalePort ];
 
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         networks.nord.networkConfig = { };
 
         containers = {

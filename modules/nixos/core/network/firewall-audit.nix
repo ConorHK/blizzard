@@ -2,7 +2,7 @@ _: {
   flake.modules.nixos.firewall-audit =
     { config, lib, ... }:
     let
-      containers = config.home-manager.users.containers.virtualisation.quadlet.containers or { };
+      containers = config.blizzard.quadlet.containers or { };
 
       publishedPorts = lib.concatMap (container: container.containerConfig.publishPorts or [ ]) (
         lib.attrValues containers

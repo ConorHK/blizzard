@@ -43,7 +43,7 @@ in
           ++ map (bind: "d ${dataDir}/${name}/${bind} :0750 :containers :containers -") binds
         ) (lib.attrNames instances);
 
-        home-manager.users.containers.virtualisation.quadlet.containers = lib.mapAttrs' (
+        blizzard.quadlet.containers = lib.mapAttrs' (
           name: i:
           lib.nameValuePair "readmeabook-${name}" {
             containerConfig = {

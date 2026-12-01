@@ -26,7 +26,7 @@ in
         owner = "containers";
       };
 
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         networks.immich.networkConfig = { };
 
         containers = {
@@ -83,20 +83,22 @@ in
         };
       };
 
-      # Smoke tests skip the photo library.
-      blizzard.containerSmoke.emptyPaths.immich-server = map (dir: "/usr/src/app/upload/${dir}") [
-        "backups"
-        "encoded-video"
-        "library"
-        "profile"
-        "thumbs"
-        "upload"
-      ];
+      blizzard = {
+        # Smoke tests skip the photo library.
+        containerSmoke.emptyPaths.immich-server = map (dir: "/usr/src/app/upload/${dir}") [
+          "backups"
+          "encoded-video"
+          "library"
+          "profile"
+          "thumbs"
+          "upload"
+        ];
 
-      blizzard.backup.jobs.service-data.paths = [
-        "${dataDir}/profile"
-      ]
-      ++ map (dir: "${photosDir}/${dir}") originals;
+        backup.jobs.service-data.paths = [
+          "${dataDir}/profile"
+        ]
+        ++ map (dir: "${photosDir}/${dir}") originals;
+      };
 
       services.nginx.virtualHosts.${url} = {
         enableACME = true;

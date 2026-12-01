@@ -28,7 +28,7 @@ let
     pkgs: hostConfig:
     let
       inherit (hostConfig.blizzard) containerSmoke;
-      containers = hostConfig.home-manager.users.containers.virtualisation.quadlet.containers;
+      containers = hostConfig.blizzard.quadlet.containers;
 
       requires =
         unit:

@@ -26,7 +26,7 @@ in
       mediaDir = config.blizzard.storage.media;
     in
     {
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         networks.audiobookshelf.networkConfig = { };
 
         containers.audiobookshelf.containerConfig = {

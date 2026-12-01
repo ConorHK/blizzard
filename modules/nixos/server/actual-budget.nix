@@ -14,7 +14,7 @@ in
       dataDir = "${config.blizzard.storage.data}/actual-budget";
     in
     {
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         networks.actual-budget.networkConfig = { };
 
         containers.actual-budget.containerConfig = {

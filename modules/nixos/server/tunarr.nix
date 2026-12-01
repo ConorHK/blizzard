@@ -132,7 +132,7 @@ in
         ];
       };
 
-      home-manager.users.containers.virtualisation.quadlet.containers.tunarr.containerConfig = {
+      blizzard.quadlet.containers.tunarr.containerConfig = {
         # renovate: datasource=docker depName=docker.io/chrisbenincasa/tunarr
         image = "docker.io/chrisbenincasa/tunarr:2026.11.3";
         publishPorts = [ "127.0.0.1:${toString port}:8000" ];

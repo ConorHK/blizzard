@@ -35,7 +35,7 @@ in
         "consume"
       ];
 
-      home-manager.users.containers.virtualisation.quadlet = {
+      blizzard.quadlet = {
         networks.paperless.networkConfig = { };
 
         containers = {
@@ -78,26 +78,14 @@ in
         };
       };
 
-      home-manager.users.containers.systemd.user = {
-        services.paperless-export = {
-          Unit.Description = "Export Paperless documents and metadata";
-          Service = {
-            Type = "oneshot";
-            ExecStart = "${export}/bin/paperless-export";
-          };
-        };
-        timers.paperless-export = {
-          Unit.Description = "Daily Paperless export";
-          # Ahead of the 03:00 restic run.
-          Timer = {
-            OnCalendar = "02:30";
-            Persistent = true;
-          };
-          Install.WantedBy = [ "timers.target" ];
-        };
-      };
-
       blizzard = {
+        containerJobs.paperless-export = {
+          description = "Export Paperless documents and metadata";
+          command = "${export}/bin/paperless-export";
+          # Ahead of the 03:00 restic run.
+          calendar = "02:30";
+        };
+
         # Smoke tests skip the documents.
         containerSmoke.emptyPaths.paperless = [
           "/usr/src/paperless/consume"

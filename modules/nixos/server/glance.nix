@@ -104,7 +104,7 @@ _: {
         };
       in
       {
-        home-manager.users.containers.virtualisation.quadlet = {
+        blizzard.quadlet = {
           networks.glance.networkConfig = { };
 
           containers.glance.containerConfig = {
