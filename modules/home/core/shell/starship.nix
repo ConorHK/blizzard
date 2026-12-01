@@ -3,10 +3,12 @@ let
   inherit (config.flake.wrappers.starship) install;
 in
 {
-  homeModules.core = {
-    imports = [ install ];
-    wrappers.starship.enable = true;
-  };
+  homeModules.core =
+    { config, ... }:
+    {
+      imports = [ install ];
+      homeEnv.packages = [ config.wrappers.starship.wrapper ];
+    };
 
   flake.modules.homeManager.core =
     { config, lib, ... }:

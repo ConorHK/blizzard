@@ -1,4 +1,4 @@
-{ inputs, ... }:
+topLevel@{ inputs, ... }:
 let
   description = "Restore herdr terminals after a restart";
 in
@@ -40,6 +40,32 @@ in
             OnUnitActiveSec = "60s";
           };
           Install.WantedBy = [ "timers.target" ];
+        };
+      };
+    };
+
+  flake.modules.nixos.herdr =
+    { config, ... }:
+    {
+      imports = [ topLevel.config.flake.modules.generic.herdr ];
+
+      systemd.user = {
+        services.herdr-resume = {
+          inherit description;
+          # hc starts programs from the session's PATH.
+          enableDefaultPath = false;
+          serviceConfig = {
+            Type = "oneshot";
+            ExecStart = "${config.lib.herdr.resume}";
+          };
+        };
+        timers.herdr-resume = {
+          inherit description;
+          timerConfig = {
+            OnStartupSec = "30s";
+            OnUnitActiveSec = "60s";
+          };
+          wantedBy = [ "timers.target" ];
         };
       };
     };

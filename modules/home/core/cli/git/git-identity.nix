@@ -1,17 +1,27 @@
 {
-  flake.modules.homeManager.git-identity =
+  flake.modules.nixos.git-identity =
     { config, ... }:
+    let
+      inherit (config.age) secrets;
+      owner = config.homeEnv.user;
+    in
     {
       age.secrets = {
-        git-name.rekeyFile = ./git-name.age;
-        git-email.rekeyFile = ./git-email.age;
+        git-name = {
+          rekeyFile = ./git-name.age;
+          inherit owner;
+        };
+        git-email = {
+          rekeyFile = ./git-email.age;
+          inherit owner;
+        };
       };
 
-      home.sessionVariables = {
-        GIT_AUTHOR_NAME = "$(cat ${config.age.secrets.git-name.path})";
-        GIT_AUTHOR_EMAIL = "$(cat ${config.age.secrets.git-email.path})";
-        GIT_COMMITTER_NAME = "$(cat ${config.age.secrets.git-name.path})";
-        GIT_COMMITTER_EMAIL = "$(cat ${config.age.secrets.git-email.path})";
+      homeEnv.sessionVariables = {
+        GIT_AUTHOR_NAME = "$(cat ${secrets.git-name.path})";
+        GIT_AUTHOR_EMAIL = "$(cat ${secrets.git-email.path})";
+        GIT_COMMITTER_NAME = "$(cat ${secrets.git-name.path})";
+        GIT_COMMITTER_EMAIL = "$(cat ${secrets.git-email.path})";
       };
     };
 }

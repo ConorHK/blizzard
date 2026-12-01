@@ -53,6 +53,11 @@
     {
       age.rekey.hostPubkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOBeGvQMzAFPToh87kRuK4ogdA3OCFXIiEPuohfcLPWx";
 
+      homeEnv.sessionVariables = {
+        JJ_USER = "$(cat ${config.age.secrets.git-name.path})";
+        JJ_EMAIL = "$(cat ${config.age.secrets.git-email.path})";
+      };
+
       wrappers.hyprlock.monitor = "DP-1";
       wrappers.eww.output = "DP-1";
 

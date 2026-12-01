@@ -88,7 +88,4 @@
         };
       };
     };
-  flake.modules.homeManager.desktop = {
-    fonts.fontconfig.enable = true;
-  };
 }

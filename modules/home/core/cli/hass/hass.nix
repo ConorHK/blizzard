@@ -1,13 +1,18 @@
-_: {
-  flake.modules.homeManager.hass =
+{
+  flake.modules.nixos.hass =
     { config, ... }:
+    let
+      token = config.age.secrets.hass-token.path;
+    in
     {
-      age.secrets.hass-token.rekeyFile = ./hass-token.age;
+      age.secrets.hass-token = {
+        rekeyFile = ./hass-token.age;
+        owner = config.homeEnv.user;
+      };
 
-      # The pi jail hides home; bind read-only.
-      programs.pi.jail.readOnly = [ config.age.secrets.hass-token.path ];
+      # The pi jail hides /run; bind read-only.
+      programs.pi.jail.readOnly = [ token ];
 
-      xdg.configFile."hass/token".source =
-        config.lib.file.mkOutOfStoreSymlink config.age.secrets.hass-token.path;
+      homeEnv.files.".config/hass/token" = token;
     };
 }

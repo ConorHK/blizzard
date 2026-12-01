@@ -33,11 +33,11 @@ in
     in
     {
       imports = [ install ];
-      wrappers.zellij = {
-        enable = true;
-        shell = lib.getExe config.wrappers.fish.wrapper;
-      };
+      wrappers.zellij.shell = lib.getExe config.wrappers.fish.wrapper;
 
-      homeEnv.packages = [ sesh ];
+      homeEnv.packages = [
+        config.wrappers.zellij.wrapper
+        sesh
+      ];
     };
 }

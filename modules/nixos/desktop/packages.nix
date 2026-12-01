@@ -6,9 +6,14 @@
         inherit (pkgs)
           ffmpeg
           ffmpegthumbnailer
+          exiftool
           gthumb
           imagemagick
+          imv
+          jpeginfo
+          signal-desktop
           vlc
+          wl-color-picker
           ;
       };
     };

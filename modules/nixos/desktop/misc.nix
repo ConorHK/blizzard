@@ -5,14 +5,10 @@
       programs = {
         dconf.enable = true;
       };
-      home-manager.sharedModules = [
-        {
-          home.packages = [
-            pkgs.pwvucontrol
-            pkgs.qpwgraph
-            pkgs.wiremix
-          ];
-        }
+      environment.systemPackages = [
+        pkgs.pwvucontrol
+        pkgs.qpwgraph
+        pkgs.wiremix
       ];
 
       services = {

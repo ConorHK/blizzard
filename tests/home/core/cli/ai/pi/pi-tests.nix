@@ -3,10 +3,13 @@
   perSystem =
     { pkgs, system, ... }:
     let
+      # NixOS hosts with a user environment, and the homes of a flake that builds them.
       homes = lib.filterAttrs (
         _: home:
-        home.pkgs.stdenv.hostPlatform.system == system && home.config.programs.pi.settings ? packages
-      ) config.flake.homeConfigurations;
+        home.pkgs.stdenv.hostPlatform.system == system
+        && home.config ? homeEnv
+        && home.config.programs.pi.settings ? packages
+      ) (config.flake.homeConfigurations // config.flake.nixosConfigurations);
 
       # Missing manifest entries load silently.
       driver = pkgs.writeText "pi-load.mjs" ''
@@ -133,20 +136,22 @@
         let
           pi = home.config.programs.pi;
           json = pkgs.formats.json { };
+          # What the home links below one folder, named from there.
           under =
             prefix:
-            lib.filter (file: file.enable && lib.hasPrefix prefix file.target) (
-              lib.attrValues home.config.home.file
-            );
-          agentFiles = under ".pi/agent/";
+            lib.mapAttrsToList
+              (path: source: {
+                name = lib.removePrefix prefix path;
+                path = source;
+              })
+              (
+                lib.filterAttrs (path: _: lib.hasPrefix prefix path) (
+                  home.config.homeEnv.files // home.config.homeEnv.trees
+                )
+              );
           # pi also reads the skill folder that every harness shares.
-          sharedSkills = pkgs.linkFarm "pi-shared-skills-${name}" (
-            map (file: {
-              name = lib.removePrefix ".agents/skills/" file.target;
-              path = file.source;
-            }) (under ".agents/skills/")
-          );
-          # Activation writes these, not home.file.
+          sharedSkills = pkgs.linkFarm "pi-shared-skills-${name}" (under ".agents/skills/");
+          # A setup script writes these, so they are not among the files.
           written = {
             "settings.json" = pi.settings;
           }
@@ -154,10 +159,7 @@
             "claude-bridge.json" = pi.claudeBridge.settings;
           };
           agentDir = pkgs.linkFarm "pi-agent-${name}" (
-            map (file: {
-              name = lib.removePrefix ".pi/agent/" file.target;
-              path = file.source;
-            }) agentFiles
+            under ".pi/agent/"
             ++ lib.mapAttrsToList (file: value: {
               name = file;
               path = json.generate file value;

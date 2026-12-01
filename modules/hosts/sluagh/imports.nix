@@ -5,7 +5,7 @@
   flake.modules.nixos."nixosConfigurations/sluagh".imports = with config.flake.modules.nixos; [
     ci-runner
     ncps-client
-    home-manager
+    home
     server-users
     systemd-boot
     users

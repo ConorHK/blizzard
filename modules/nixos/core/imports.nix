@@ -19,7 +19,6 @@
     security
     storage
     substituters
-    syncthing
     update
     zfs-alerts
     zmx

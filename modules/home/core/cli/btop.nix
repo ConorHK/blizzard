@@ -1,10 +1,15 @@
 { config, ... }:
+let
+  inherit (config.flake.wrappers.btop) install;
+in
 {
-  homeModules.core = {
-    imports = [ config.flake.wrappers.btop.install ];
-    wrappers.btop.enable = true;
-  };
-  flake.modules.homeManager.desktop =
+  homeModules.core =
+    { config, ... }:
+    {
+      imports = [ install ];
+      homeEnv.packages = [ config.wrappers.btop.wrapper ];
+    };
+  flake.modules.nixos.desktop =
     { pkgs, ... }:
     {
       wrappers.btop.package = pkgs.btop-rocm;

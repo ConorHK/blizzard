@@ -34,33 +34,22 @@ let
     "spicetify"
   ];
 
-  homeTargets = enableTargets [
-    "font-packages"
-    "fontconfig"
-    "glance"
-    "gnome"
-    "gnome-text-editor"
-    "gtk"
-    "gtksourceview"
-    "nixos-icons"
-    "qt"
-    "xresources"
-  ];
-
-  # Opt-in target list for home-manager. Kept separate from the module that
-  # imports the stylix HM module so it can also be applied to the NixOS
-  # home-manager integration (which already pulls in the stylix HM module and
-  # would otherwise conflict on the read-only `stylix.base16` if imported
-  # twice).
-  homeStylix =
+in
+{
+  flake.modules.nixos.desktop =
     { config, ... }:
     let
       inherit (config.lib.stylix) colors;
     in
     {
+      imports = [ inputs.stylix.nixosModules.stylix ];
       stylix = {
+        enable = true;
         autoEnable = false;
-        targets = homeTargets;
+        # `autoEnable = false` also disables stylix's package overlays (e.g. the
+        # themed nixos-icons logo), which are gated separately. Keep them on.
+        overlays.enable = true;
+        targets = nixosTargets;
       };
 
       # Stylix's fish target only feeds programs.fish, so the wrapped fish runs its script here.
@@ -72,29 +61,4 @@ let
         end
       '';
     };
-in
-{
-  flake.modules = {
-    homeManager.stylix = homeStylix;
-
-    nixos.desktop = {
-      imports = [ inputs.stylix.nixosModules.stylix ];
-      stylix = {
-        enable = true;
-        autoEnable = false;
-        # `autoEnable = false` also disables stylix's package overlays (e.g. the
-        # themed nixos-icons logo), which are gated separately. Keep them on.
-        overlays.enable = true;
-        targets = nixosTargets;
-      };
-    };
-
-    homeManager.theme = {
-      imports = [
-        inputs.stylix.homeModules.stylix
-        homeStylix
-      ];
-      stylix.enable = true;
-    };
-  };
 }

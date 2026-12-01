@@ -1,10 +1,13 @@
 {
-  flake.modules.homeManager.zai =
+  flake.modules.nixos.zai =
     { config, ... }:
     {
-      age.secrets.zai-api-key.rekeyFile = ./zai-api-key.age;
+      age.secrets.zai-api-key = {
+        rekeyFile = ./zai-api-key.age;
+        owner = config.homeEnv.user;
+      };
 
-      # The jail hides home; bind read-only.
+      # The jail hides /run; bind read-only.
       programs.pi.jail.readOnly = [ config.age.secrets.zai-api-key.path ];
 
       # The general endpoint bills the pay-as-you-go balance.

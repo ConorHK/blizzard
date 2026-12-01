@@ -4,12 +4,12 @@ let
 in
 {
   homeModules.core =
-    { pkgs, ... }:
+    { config, pkgs, ... }:
     {
       imports = [ install ];
-      wrappers.git.enable = true;
 
       homeEnv.packages = [
+        config.wrappers.git.wrapper
         pkgs.difftastic
         pkgs.git-absorb
         pkgs.pre-commit

@@ -5,7 +5,7 @@
     end)
   '';
 
-  flake.modules.homeManager.hypr-workspace-pin =
+  flake.modules.nixos.desktop =
     { pkgs, ... }:
     let
       # Hyprland drops a persistent workspace token when the window that first
@@ -61,6 +61,6 @@
       '';
     in
     {
-      home.packages = [ wsPin ];
+      environment.systemPackages = [ wsPin ];
     };
 }

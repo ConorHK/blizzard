@@ -1,17 +1,21 @@
 { config, ... }:
+let
+  inherit (config.flake.wrappers.kitty) install;
+in
 {
   hyprland.lua.kitty = ''
     hl.bind("SUPER + Return", hl.dsp.exec_cmd("uwsm app -- kitty"))
   '';
 
-  homeModules.kitty = {
-    imports = [ config.flake.wrappers.kitty.install ];
+  homeModules.kitty =
+    { config, ... }:
+    {
+      imports = [ install ];
 
-    wrappers = {
-      kitty.enable = true;
+      homeEnv.packages = [ config.wrappers.kitty.wrapper ];
 
       # kitty.conf turns off kitty's own injection, since zmx-open hides the shell from it.
-      fish.extraConfig = ''
+      wrappers.fish.extraConfig = ''
         if set -q KITTY_INSTALLATION_DIR
             set --global KITTY_SHELL_INTEGRATION no-rc
             source "$KITTY_INSTALLATION_DIR/shell-integration/fish/vendor_conf.d/kitty-shell-integration.fish"
@@ -19,7 +23,6 @@
         end
       '';
     };
-  };
 
   flake.modules.homeManager.kitty.programs.zsh.initContent = ''
     if test -n "$KITTY_INSTALLATION_DIR"; then

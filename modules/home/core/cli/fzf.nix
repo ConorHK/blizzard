@@ -3,10 +3,12 @@ let
   inherit (config.flake.wrappers.fzf) install;
 in
 {
-  homeModules.core = {
-    imports = [ install ];
-    wrappers.fzf.enable = true;
-  };
+  homeModules.core =
+    { config, ... }:
+    {
+      imports = [ install ];
+      homeEnv.packages = [ config.wrappers.fzf.wrapper ];
+    };
 
   flake.modules.homeManager.core =
     { config, lib, ... }:

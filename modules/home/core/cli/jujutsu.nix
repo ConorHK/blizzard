@@ -1,7 +1,12 @@
 { config, ... }:
+let
+  inherit (config.flake.wrappers.jujutsu) install;
+in
 {
-  homeModules.jujutsu = {
-    imports = [ config.flake.wrappers.jujutsu.install ];
-    wrappers.jujutsu.enable = true;
-  };
+  homeModules.jujutsu =
+    { config, ... }:
+    {
+      imports = [ install ];
+      homeEnv.packages = [ config.wrappers.jujutsu.wrapper ];
+    };
 }

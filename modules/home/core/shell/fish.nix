@@ -7,9 +7,11 @@ in
     { config, lib, ... }:
     {
       imports = [ install ];
-      wrappers.fish.enable = true;
 
-      homeEnv.sessionVariables.SHELLS = lib.getExe config.wrappers.fish.wrapper;
+      homeEnv = {
+        packages = [ config.wrappers.fish.wrapper ];
+        sessionVariables.SHELLS = lib.getExe config.wrappers.fish.wrapper;
+      };
     };
 
   flake.modules.homeManager.core =

@@ -6,14 +6,10 @@
         pcscd.enable = true;
         udev.packages = [ pkgs.yubikey-personalization ];
       };
-      home-manager.sharedModules = [
-        {
-          home.packages = [
-            pkgs.age-plugin-yubikey
-            pkgs.yubikey-manager
-            pkgs.yubioath-flutter
-          ];
-        }
+      environment.systemPackages = [
+        pkgs.age-plugin-yubikey
+        pkgs.yubikey-manager
+        pkgs.yubioath-flutter
       ];
     };
 }

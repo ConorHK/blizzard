@@ -1,9 +1,12 @@
 _: {
-  flake.modules.homeManager.ntfy =
+  flake.modules.nixos.ntfy =
     { config, pkgs, ... }:
     {
-      age.secrets.ntfy-topic.rekeyFile = ./ntfy-topic.age;
-      home.packages =
+      age.secrets.ntfy-topic = {
+        rekeyFile = ./ntfy-topic.age;
+        owner = config.homeEnv.user;
+      };
+      environment.systemPackages =
         let
           notify-script = pkgs.writeScriptBin "notify" ''
             #!${pkgs.python3.withPackages (ps: with ps; [ requests ])}/bin/python3

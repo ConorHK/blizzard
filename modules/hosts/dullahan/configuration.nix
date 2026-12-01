@@ -1,7 +1,16 @@
 {
   flake.modules.nixos."nixosConfigurations/dullahan" =
-    { config, ... }:
     {
+      config,
+      inputs,
+      pkgs,
+      ...
+    }:
+    {
+      environment.systemPackages = [
+        inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.serve-here
+      ];
+
       age.rekey.hostPubkey = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAILckflL1zKiJOTmgA3E7uhn7+Em+Nv940moIIaN3opbd";
 
       wrappers.eww = {
