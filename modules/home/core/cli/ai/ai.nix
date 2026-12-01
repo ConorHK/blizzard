@@ -9,16 +9,28 @@ let
   };
 in
 {
-  flake.modules.homeManager.ai = {
-    imports = [ config.flake.modules.homeManager.pi ];
-    programs.pi = {
-      inherit rules;
-      settings = lib.mapAttrs (_: lib.mkDefault) {
-        defaultProvider = "claude-bridge";
-        defaultModel = "claude-opus-5-5";
-        defaultThinkingLevel = "medium";
+  flake.modules.homeManager.ai =
+    { pkgs, ... }:
+    let
+      # A skill is prompt text from a third party, so read the diff before moving the tag.
+      simpleEnglish = pkgs.fetchFromGitHub {
+        owner = "AminBlg";
+        repo = "SimpleEnglish";
+        tag = "v2.1.2";
+        hash = "sha256-/2IZGQg5RaXsbB2a+anFlD6lLFIOuBzJxXCZVDNhW8I=";
       };
-      advisor.settings.model = lib.mkDefault "claude-bridge/claude-sonnet-5-5";
+    in
+    {
+      imports = [ config.flake.modules.homeManager.pi ];
+      programs.pi = {
+        inherit rules;
+        skills.simple-english = "${simpleEnglish}/skills/simple-english";
+        settings = lib.mapAttrs (_: lib.mkDefault) {
+          defaultProvider = "claude-bridge";
+          defaultModel = "claude-opus-5-5";
+          defaultThinkingLevel = "medium";
+        };
+        advisor.settings.model = lib.mkDefault "claude-bridge/claude-sonnet-5-5";
+      };
     };
-  };
 }

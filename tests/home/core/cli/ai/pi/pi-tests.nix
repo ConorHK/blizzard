@@ -15,6 +15,7 @@
         import { join } from "node:path";
 
         const [, , piBin, ...packages] = process.argv;
+        const skills = (process.env.SKILLS ?? "").split(" ").filter(Boolean);
         const fail = (message) => {
           console.error(message);
           process.exit(1);
@@ -101,6 +102,10 @@
             for (const command of message.data.commands) sources[command.source] = (sources[command.source] ?? 0) + 1;
             console.log("commands by source:", JSON.stringify(sources));
             if (!sources.extension) stop("no extension registered a command");
+            // pi skips a malformed SKILL.md without an error.
+            for (const skill of skills) {
+              if (!message.data.commands.some((command) => command.name === `skill:''${skill}`)) stop(`skill ''${skill} did not load`);
+            }
             // Late handler errors still count.
             setTimeout(() => {
               pi.removeAllListeners("exit");
@@ -171,7 +176,8 @@
             exit 1
           fi
 
-          node ${driver} ${lib.getExe pi.package} ${lib.escapeShellArgs pi.settings.packages}
+          SKILLS=${lib.escapeShellArg (lib.concatStringsSep " " (lib.attrNames pi.skills))} \
+            node ${driver} ${lib.getExe pi.package} ${lib.escapeShellArgs pi.settings.packages}
           touch $out
         '';
     in
