@@ -1,19 +1,23 @@
-{ config, inputs, ... }:
+{ config, ... }:
 {
   perSystem =
     { pkgs, ... }:
     let
-      home = inputs.home-manager.lib.homeManagerConfiguration {
-        inherit pkgs;
+      # A user module needs no host: `homeEnv` is all it asks for.
+      home = pkgs.lib.evalModules {
         modules = [
-          config.flake.modules.homeManager.ogham
+          config.flake.modules.generic.home-env
+          config.flake.modules.generic.ogham
           {
-            home = {
-              username = "test";
-              homeDirectory = "/home/test";
-              stateVersion = "25.05";
+            # The host's wrapped git, which `install` would bring.
+            options.wrappers.git.wrapper = pkgs.lib.mkOption {
+              default = config.flake.wrappers.git.wrap { inherit pkgs; };
             };
-            programs.ogham.enable = true;
+            config = {
+              _module.args = { inherit pkgs; };
+              homeEnv.homeDirectory = "/home/test";
+              programs.ogham.enable = true;
+            };
           }
         ];
       };
@@ -30,7 +34,7 @@
             GIT_COMMITTER_EMAIL = "test@example.com";
           }
           ''
-            grep -q 'ogham init /home/test/ogham' <<<${pkgs.lib.escapeShellArg home.config.home.activation.ogham.data}
+            grep -q 'ogham init /home/test/ogham' <<<${pkgs.lib.escapeShellArg home.config.homeEnv.setup.ogham.text}
             grep -q 'export PATH="[^"]*${pkgs.openssh}/bin' ${ogham}
 
             # No remote: local repo, commit only.

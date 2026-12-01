@@ -17,7 +17,7 @@ A downstream flake imports `homeManager.ogham`, sets `remote`, and enables
 
 ## Sync
 
-Home Manager activation runs `ogham init`. With a remote and no
+The module's setup script runs `ogham init` at each switch. With a remote and no
 `~/ogham/.git`, it clones, keeping any files already in `~/ogham`; a failed
 clone warns and retries on the next switch. Without a remote, it runs
 `git init`. The CLI carries its own ssh, since activation runs with a bare

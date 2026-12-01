@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.ogham =
+  homeModules.ogham =
     {
       config,
       lib,
@@ -8,7 +8,7 @@
     }:
     let
       cfg = config.programs.ogham;
-      vault = "${config.home.homeDirectory}/ogham";
+      vault = "${config.homeEnv.homeDirectory}/ogham";
 
       cli = pkgs.writeShellApplication {
         name = "ogham";
@@ -41,31 +41,47 @@
           readOnly = true;
           description = "The ogham CLI.";
         };
+
+        vault = lib.mkOption {
+          type = lib.types.str;
+          default = vault;
+          readOnly = true;
+          description = "Where the notes repo lives.";
+        };
       };
 
       config = lib.mkIf cfg.enable {
-        home.packages = [ cli ];
-
-        home.activation.ogham = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          run ${lib.getExe cli} init ${vault} ${lib.escapeShellArg (toString cfg.remote)}
-        '';
-
-        systemd.user = {
-          services.ogham-sync = {
-            Unit.Description = "Commit and sync the ogham repo";
-            Service = {
-              Type = "oneshot";
-              ExecStart = "${lib.getExe cli} sync ${vault}";
-            };
+        homeEnv = {
+          packages = [ cli ];
+          setup.ogham = {
+            after = [ "writeBoundary" ];
+            text = "${lib.getExe cli} init ${vault} ${lib.escapeShellArg (toString cfg.remote)}";
           };
-          timers.ogham-sync = {
-            Unit.Description = "Sync the ogham repo every 5 minutes";
-            Timer = {
-              OnCalendar = "*:0/5";
-              Persistent = true;
-            };
-            Install.WantedBy = [ "timers.target" ];
+        };
+      };
+    };
+
+  flake.modules.homeManager.ogham =
+    { config, lib, ... }:
+    let
+      cfg = config.programs.ogham;
+    in
+    {
+      systemd.user = lib.mkIf cfg.enable {
+        services.ogham-sync = {
+          Unit.Description = "Commit and sync the ogham repo";
+          Service = {
+            Type = "oneshot";
+            ExecStart = "${lib.getExe cfg.package} sync ${cfg.vault}";
           };
+        };
+        timers.ogham-sync = {
+          Unit.Description = "Sync the ogham repo every 5 minutes";
+          Timer = {
+            OnCalendar = "*:0/5";
+            Persistent = true;
+          };
+          Install.WantedBy = [ "timers.target" ];
         };
       };
     };

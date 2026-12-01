@@ -4,7 +4,7 @@ Guidance for coding agents working in this repository.
 
 ## Overview
 
-Blizzard is a NixOS and Home Manager flake for six hosts:
+Blizzard is a NixOS flake for six hosts:
 
 | Host | Role |
 |------|------|
@@ -25,7 +25,6 @@ nix flake check             # hooks, unit checks and NixOS VM tests
 nix build .#nixosConfigurations.<host>.config.system.build.toplevel
 nix develop                 # provides the scripts below
 rebuild <host>              # nixos-rebuild switch, built and activated on the host
-rebuild-home <home>         # home-manager switch for a standalone home
 check-hosts                 # eval every host without building
 ```
 
@@ -39,7 +38,7 @@ Pre-commit hooks: treefmt, deadnix, statix, shellcheck, ruff, yamllint, ripsecre
 - `modules/hosts/<host>/`: `imports.nix` registers the host and picks modules; `configuration.nix`, `hardware.nix`, `facter.json`, `disko.nix`, optional `home.nix`.
 - `modules/nixos/core/`: imported by every host through `flake.modules.nixos.core`.
 - `modules/nixos/desktop/`, `modules/nixos/server/`: opt-in modules, selected per host.
-- `modules/home/`: Home Manager modules; `core` is the baseline, `desktop` the GUI set.
+- `modules/home/`: user modules, written against `homeEnv` and offered to NixOS hosts and to Home Manager in other flakes; `core` is the baseline.
 - `modules/lib/`: helpers exposed as `flake.lib` (`mkUser`, `mkDisko`, ssh keys, syncthing devices).
 - `modules/packages/`: per-system packages, consumed as `inputs.self.packages.<system>.<name>`.
 - `modules/theme/`: Stylix, opt-in targets only.
@@ -50,11 +49,11 @@ Pre-commit hooks: treefmt, deadnix, statix, shellcheck, ruff, yamllint, ripsecre
 
 ## Design notes
 
-`docs/` explains flows that span files: hosts, deploys, container smoke tests, secrets, monitoring, wrappers, pi extensions. Update the matching note when you change one.
+`docs/` explains flows that span files: hosts, the user environment, deploys, container smoke tests, secrets, monitoring, wrappers, pi extensions. Update the matching note when you change one.
 
 ## Secrets
 
-agenix-rekey with a YubiKey master identity (`.secrets/age-yubikey-identity.pub`). Source secrets sit next to their module as `secrets/*.age`; rekeyed copies live in `.secrets/<host>` and `.secrets/homes/<home>`. `git add` a new `.age` before `agenix rekey`, or Nix cannot see it.
+agenix-rekey with a YubiKey master identity (`.secrets/age-yubikey-identity.pub`). Source secrets sit next to their module as `secrets/*.age`; rekeyed copies live in `.secrets/<host>`. `git add` a new `.age` before `agenix rekey`, or Nix cannot see it.
 
 ## Deploys
 
@@ -66,7 +65,8 @@ puca, leprechaun, bananach and sluagh auto-upgrade daily from the `deployed` bra
 - `pipe-operators` is enabled; statix cannot parse it, so affected files sit in its ignore list in `modules/flake/checks.nix`.
 - npm-sourced pi extensions are pinned in `modules/home/core/cli/ai/pi/npm/package.json`; Renovate bumps them and the lockfile. To add one, add it there, run `npm install --package-lock-only --ignore-scripts` in that directory (its `.npmrc` pins the public registry and skips peers), then build it with `flake.lib.mkPiExtension pkgs "<name>" { }`. The `pi-extensions-<home>` checks load every extension in headless pi.
 - Agent skills are harness agnostic. Add one to `programs.ai.skills` (`modules/home/core/cli/ai/skills.nix`), which installs it for every harness, not to one harness's skill folder.
-- Program config goes in a wrapper (`modules/wrappers/`), not in a new Home Manager `programs.*` block. `docs/wrappers.md` has the steps for moving an existing one.
+- Program config goes in a wrapper (`modules/wrappers/`). `docs/wrappers.md` has the steps.
+- A user module sets `homeEnv.*`, never `home.*`: Home Manager is not an input here. `docs/home.md` has the options.
 - Container images carry a `# renovate: datasource=docker depName=...` comment on the line above `image =`, or Renovate never updates them.
 - Every public nginx vhost needs a `flake.monitoringChecks` entry or a `blizzard.monitoring.exempt` entry; the build fails otherwise.
 - Tests for `modules/<path>/<name>` live in `tests/<path>/<name>-tests.nix`, with their helper files beside them. The `tests-mirror` check fails on a test with no matching module, and on helper files with no test beside them. Checks generated per host from host configs (`hyprland-<host>`) stay in `modules/flake/`. Package source keeps its language-native tests (aqua-booking's pytest suite).

@@ -28,13 +28,14 @@ modules/.../secrets/foo.age      (master key: the YubiKey)
 - Source secrets sit in `secrets/*.age` beside the module that uses them, for
   example [`modules/nixos/server/duckdns/secrets/`](../modules/nixos/server/duckdns/secrets/).
   The module points at its file with `age.secrets.<name>.rekeyFile`.
-- Rekeyed copies sit in `.secrets/<host>/` for NixOS hosts, and
-  `.secrets/homes/<home>/` for standalone homes. They are committed, so hosts
+- Rekeyed copies sit in `.secrets/<host>/`. They are committed, so hosts
   and CI never need the YubiKey.
 - Each host sets `age.rekey.hostPubkey` in its
   `configuration.nix` (for example
-  [puca](../modules/hosts/puca/configuration.nix)). Homes set it in `home.nix`
-  (for example [dullahan](../modules/hosts/dullahan/home.nix)).
+  [puca](../modules/hosts/puca/configuration.nix)).
+- A secret a user's programs read is a host secret with
+  `owner = config.homeEnv.user`, as in
+  [`git-identity.nix`](../modules/home/core/cli/git/git-identity.nix).
 
 ## Where it is wired
 
@@ -42,7 +43,7 @@ modules/.../secrets/foo.age      (master key: the YubiKey)
   sits in `core`. It sets `storageMode = "local"` and
   `localStorageDir = .secrets/<hostName>`. It also aliases `secrets` to
   `age.secrets`.
-- For Home Manager, [`modules/home/core/agenix.nix`](../modules/home/core/agenix.nix)
+- For a home built by another flake, [`modules/home/core/agenix.nix`](../modules/home/core/agenix.nix)
   decrypts into `~/.local/share/agenix`. Each home sets its own
   `localStorageDir`.
 - At the flake level, [`modules/flake/agenix.nix`](../modules/flake/agenix.nix) points

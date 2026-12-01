@@ -15,8 +15,8 @@ flake.modules.nixos.duckdns = { config, pkgs, ... }: { ... };
 
 Defining a module does nothing on its own. A host must pick it. Several
 files can add to one name; the module system merges them. Every
-`flake.modules.homeManager.pi` definition under
-`modules/home/core/cli/ai/pi/` merges into one `pi` module.
+`homeModules.pi` definition under `modules/home/core/cli/ai/pi/` merges
+into one `pi` module.
 
 ## Building a NixOS host
 
@@ -45,7 +45,6 @@ Each file in `modules/hosts/<host>/` adds to the same
 | `hardware.nix` | Kernel, boot, and `facter.reportPath = ./facter.json` |
 | `facter.json` | Hardware report from nixos-facter; drives driver and firmware choices |
 | `disko.nix` | Disk layout, usually `config.flake.lib.mkDisko { }` |
-| `home.nix` | Optional standalone Home Manager config (desktops only) |
 
 [`puca/imports.nix`](../modules/hosts/puca/imports.nix) is the smallest
 example:
@@ -63,23 +62,12 @@ flake.modules.nixos."nixosConfigurations/puca".imports = with config.flake.modul
 
 `nixosHosts.<host>` has one option, `system` (default `x86_64-linux`).
 
-## Homes are standalone
+## The user environment
 
-Home Manager does not run as a NixOS module here.
-[`standalone-homes.nix`](../modules/flake/standalone-homes.nix) builds each
-`homeConfigurations.<name>` entry from:
-
-1. `flake.modules.homeManager.core`
-2. `flake.modules.homeManager.theme`, if defined
-3. `flake.modules.homeManager."homeConfigurations/<name>"`, from the host's
-   `home.nix`
-
-So `rebuild <host>` and `rebuild-home <home>` deploy separately. A home
-change never needs a system switch.
-
-`standalone-homes.nix` also exports itself as
-`flakeModules.homeConfigurations`, so other flakes can reuse the home
-builder.
+A host that sets up a user imports `flake.modules.nixos.home`, which the
+desktops get through `desktop`. It installs the user's packages, links the
+config files and runs the setup scripts on every `rebuild <host>`. See
+[home.md](home.md).
 
 ## Add a host
 

@@ -15,7 +15,6 @@
 
         packages = [
           inputs'.agenix-rekey.packages.default
-          inputs'.home-manager.packages.default
           pkgs.age-plugin-yubikey
           pkgs.age-plugin-fido2-hmac
           config.packages.acl-sync
@@ -34,18 +33,6 @@
               --flake ".#$hostname" \
               --target-host "root@$hostname" \
               --build-host "root@$hostname"
-          '')
-
-          (script "rebuild-home" ''
-            if [ "$#" -ne 1 ]; then
-              echo "usage: rebuild-home <user@host>" >&2
-              exit 1
-            fi
-            home=$1
-
-            echo -e "\n=> Deploying home configuration '$home'"
-            home-manager switch --flake ".#$home" \
-              --extra-experimental-features pipe-operators
           '')
 
           (script "make-iso" ''

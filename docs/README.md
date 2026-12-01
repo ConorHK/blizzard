@@ -14,7 +14,8 @@ see [AGENTS.md](../AGENTS.md).
 | [tailnet.md](tailnet.md) | The Tailscale policy in Nix, `acl-sync`, derived grants |
 | [monitoring.md](monitoring.md) | `monitoringChecks`, the coverage rule, maintenance windows |
 | [metrics.md](metrics.md) | Prometheus, exporters, resource alerts through ntfy |
-| [wrappers.md](wrappers.md) | Programs wrapped with their config, installing them, leaving Home Manager |
+| [home.md](home.md) | User modules, `homeEnv`, how NixOS hosts and other flakes carry them out |
+| [wrappers.md](wrappers.md) | Programs wrapped with their config and how hosts install them |
 | [pi-extensions.md](pi-extensions.md) | npm pinning, `mkPiExtension`, the load check |
 | [herdr-agents.md](herdr-agents.md) | Herdr features shared by Claude Code and pi through `herdr-*` commands |
 | [ogham.md](ogham.md) | The notes repo: sync, task curation, wins, search |

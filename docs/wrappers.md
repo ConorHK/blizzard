@@ -117,12 +117,10 @@ the `vim` alias, and the Stylix module the script that paints the terminal
 palette. The build parses the finished file, because fish skips a whole
 file over one syntax error.
 
-Home Manager still owns the session variables. Fish reads
-`~/.config/fish/conf.d` before the wrapper's config, in scripts too, so
-[`fish.nix`](../modules/home/core/shell/fish.nix) puts a fish translation
-of them there. On NixOS the login session reads them through
-`environment.extraInit` in
-[`home-manager.nix`](../modules/nixos/core/home-manager.nix).
+The session variables come from the host, not the wrapper. Fish reads its
+`conf.d` directories before the wrapper's config, in scripts too, so the
+host puts a fish translation of them there: under `/etc/fish` on NixOS, in
+`~/.config/fish` under Home Manager. See [home.md](home.md).
 
 The login shell on NixOS is `crash`, which starts the shell `SHELLS` names.
 `fish.nix` sets that variable to the wrapped fish.
@@ -178,20 +176,35 @@ blurs it.
 
 ## Installing a wrapper
 
-A host module imports `install` and turns the wrapper on:
+A NixOS module imports `install` and turns the wrapper on:
 
 ```nix
 { config, ... }:
 {
-  flake.modules.homeManager.core = {
-    imports = [ config.flake.wrappers.ripgrep.install ];
-    wrappers.ripgrep.enable = true;
+  flake.modules.nixos.desktop = {
+    imports = [ config.flake.wrappers.mpv.install ];
+    wrappers.mpv.enable = true;
   };
 }
 ```
 
-`install` adds the package to `home.packages` under Home Manager and to
-`environment.systemPackages` under NixOS. It builds with the host's `pkgs`.
+`install` adds the package to `environment.systemPackages` under NixOS and
+to `home.packages` under Home Manager. It builds with the host's `pkgs`.
+
+A user module imports `install` for the options and adds the package
+itself, as [`ripgrep.nix`](../modules/home/core/cli/ripgrep.nix) does:
+
+```nix
+homeModules.core =
+  { config, ... }:
+  {
+    imports = [ install ];
+    homeEnv.packages = [ config.wrappers.ripgrep.wrapper ];
+  };
+```
+
+That puts the wrapped program in the user's profile, ahead of a plain copy
+among the system packages.
 
 One host changes a wrapper through the same option:
 
@@ -202,14 +215,13 @@ wrappers.ripgrep.flags."--hidden" = true;
 `config.wrappers.<name>.wrapper` is the built package, for aliases and
 other modules that call the program by store path.
 
-## Moving a program out of Home Manager
+## Wrapping a program
 
 1. Write the config in its native format in `modules/wrappers/<name>/`.
 2. Define `flake.wrappers.<name>` beside it. Point the program at the
    config with a flag or an environment variable.
-3. Replace the `programs.<name>` block in the Home Manager module with the
-   `install` import. Keep the module name, so downstream flakes still
-   import it.
+3. Install it: from a user module when other flakes use it too, from the
+   desktop NixOS module otherwise.
 4. Add `tests/wrappers/<name>/<name>-tests.nix`. Run the wrapped program
    and assert on behaviour the config causes.
 
@@ -229,26 +241,26 @@ Four things change when config moves into the wrapper:
 
 - The config rides with the wrapped binary. An alias or script that calls
   the plain nixpkgs binary by store path skips it.
-- Stylix themes a program through its Home Manager target. A wrapped
-  program needs its colours in the config file, and its target removed from
-  [`stylix.nix`](../modules/theme/stylix.nix).
+- Stylix themes a program through a target that feeds module options. A
+  wrapped program needs its colours in the config file, and its target
+  removed from [`stylix.nix`](../modules/theme/stylix.nix).
 - Shell aliases and fish integration go in the fish wrapper: in
   `config.fish` when every host wants them, in `wrappers.fish.extraConfig`
   otherwise.
-- Session variables and user services are not part of a wrapper. They stay
-  in the Home Manager module.
+- Session variables and user services are not part of a wrapper. They go in
+  the module that installs it.
 
 ## A daemon or a desktop-only program
 
 hypridle, hyprpaper, dunst and hyprlock only run on the NixOS desktops, so
-the desktop NixOS module installs them, not Home Manager. Each file in
+the desktop NixOS module installs them. Each file in
 [`modules/nixos/desktop/wayland/`](../modules/nixos/desktop/wayland/) imports
 the wrapper's `install` and, for a daemon, defines its user unit.
 
 - `enableDefaultPath = false` leaves the unit on the session's `PATH`, which
   hypridle needs for `hyprlock` and `hyprctl`.
-- NixOS does not restart user units on a rebuild. A changed config takes
-  effect at the next login, or after `systemctl --user restart <name>`.
+- A rebuild restarts a changed user unit for each logged-in user, as it
+  does system units.
 - A host sets a wrapper option in its NixOS module, as abhartach does with
   `wrappers.hyprlock.monitor`.
 - These packages do not build on macOS, so `wrappers.packages.<name>` leaves
