@@ -1,7 +1,9 @@
 { inputs, ... }:
+let
+  description = "Restore herdr terminals after a restart";
+in
 {
-  # A tree of spaces in place of the spaces and agents lists and the tab bar, a canvas sidebar for
-  # what pi's show_ui tool draws, and terminals that come back after a reboot.
+  # herdr-core gives lost terminals back as blank shells, so this reopens agents and replays shell text.
   flake.modules.homeManager.herdr =
     {
       config,
@@ -10,8 +12,49 @@
       ...
     }:
     let
-      inherit (inputs.self.packages.${pkgs.stdenv.hostPlatform.system}) herdr-core;
       inherit (pkgs.stdenv.hostPlatform) isDarwin isLinux;
+      inherit (config.lib.herdr) resume;
+    in
+    {
+      launchd.agents.herdr-resume = lib.mkIf isDarwin {
+        enable = true;
+        config = {
+          ProgramArguments = [ "${resume}" ];
+          RunAtLoad = true;
+          StartInterval = 60;
+          StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/herdr-resume.log";
+        };
+      };
+      systemd.user = lib.mkIf isLinux {
+        services.herdr-resume = {
+          Unit.Description = description;
+          Service = {
+            Type = "oneshot";
+            ExecStart = "${resume}";
+          };
+        };
+        timers.herdr-resume = {
+          Unit.Description = description;
+          Timer = {
+            OnStartupSec = "30s";
+            OnUnitActiveSec = "60s";
+          };
+          Install.WantedBy = [ "timers.target" ];
+        };
+      };
+    };
+
+  # A tree of spaces in place of the spaces and agents lists and the tab bar, a canvas sidebar for
+  # what pi's show_ui tool draws, and terminals that come back after a reboot.
+  homeModules.herdr =
+    {
+      config,
+      lib,
+      pkgs,
+      ...
+    }:
+    let
+      inherit (inputs.self.packages.${pkgs.stdenv.hostPlatform.system}) herdr-core;
       cfg = config.programs.herdr-app;
       herdr = config.lib.herdr;
 
@@ -132,10 +175,16 @@
           cp ${dir}/mod.json $out/mod.json
         '';
       # Linked per file, since the app writes type files into mod folders.
-      modFiles = mod: dir: {
-        "herdr-app/mods/${mod}/main.js".source = "${bundle mod dir}/main.js";
-        "herdr-app/mods/${mod}/mod.json".source = "${bundle mod dir}/mod.json";
+      modLinks = mod: dir: {
+        ".config/herdr-app/mods/${mod}/main.js" = "${bundle mod dir}/main.js";
+        ".config/herdr-app/mods/${mod}/mod.json" = "${bundle mod dir}/mod.json";
       };
+      # The same links as `xdg.configFile` entries, for Home Manager modules in other flakes.
+      modFiles =
+        mod: dir:
+        lib.mapAttrs' (
+          path: source: lib.nameValuePair (lib.removePrefix ".config/" path) { inherit source; }
+        ) (modLinks mod dir);
       json = v: lib.escapeShellArg (builtins.toJSON v);
       treeIcons = lib.fileset.toSource {
         root = ./tree/icons;
@@ -164,13 +213,12 @@
             canvas
             canvasWatch
             modFiles
+            modLinks
+            resume
             ;
           # Views import it to hand their layout to a space they open.
           spaceLayout = ./tree/space-layout.js;
         };
-
-        xdg.configFile =
-          modFiles "tree" ./tree // modFiles "canvas" ./canvas // modFiles "sidebar-tabs" ./sidebar-tabs;
 
         programs.herdr-app.keys.global = {
           "ctrl-shift-g" = "layout.toggle:canvas";
@@ -179,61 +227,42 @@
         };
         programs.pi.showUi.enable = true;
 
-        # Herdr draws no SVG reached through a store symlink, so the icons are copied.
-        home.activation.herdrTreeIcons = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-          if [[ ! -v DRY_RUN ]]; then
-            dir=${config.xdg.configHome}/herdr-app/mods/tree/icons
-            rm -rf "$dir"
-            mkdir -p "$dir"
-            install -m644 ${treeIcons}/*.svg "$dir/"
-          fi
-        '';
+        homeEnv = {
+          files =
+            modLinks "tree" ./tree // modLinks "canvas" ./canvas // modLinks "sidebar-tabs" ./sidebar-tabs;
 
-        # herdrCreeper rebuilds the home layout at each switch, so the tree and canvas go in after it.
-        home.activation.herdrSidebar = lib.hm.dag.entryAfter [ "herdrCreeper" ] ''
-          layout=${config.xdg.configHome}/herdr-app/layouts/${herdr.home}.json
-          if [[ -f "$layout" && ! -v DRY_RUN ]]; then
-            ${lib.getExe pkgs.jq} \
-              --argjson lists ${json ([ tree ] ++ lower)} \
-              --argjson line ${json border} \
-              --argjson col ${json canvas} \
-              --argjson watch ${json canvasWatch} \
-              'walk(if type != "object" then .
-                elif .id == "sidebar-lists" then .children = $lists | .divider = $line
-                elif (.children | type) == "array" then .children |= map(select(.id != "tabs"))
-                else . end)
-                | (if any(.children[]; .id == "canvas") then . else .children += [$col] end)
-                | .floating = ([.floating[]? | select(.id != "canvas-watch")] + [$watch])' \
-              "$layout" > "$layout.new"
-            mv "$layout.new" "$layout"
-          fi
-        '';
+          # Herdr draws no SVG reached through a store symlink, so the icons are copied.
+          setup.herdrTreeIcons = {
+            after = [ "linkGeneration" ];
+            text = ''
+              dir="$HOME/.config/herdr-app/mods/tree/icons"
+              rm -rf "$dir"
+              mkdir -p "$dir"
+              install -m644 ${treeIcons}/*.svg "$dir/"
+            '';
+          };
 
-        # herdr-core gives lost terminals back as blank shells, so this reopens agents and replays shell text.
-        launchd.agents.herdr-resume = lib.mkIf isDarwin {
-          enable = true;
-          config = {
-            ProgramArguments = [ "${resume}" ];
-            RunAtLoad = true;
-            StartInterval = 60;
-            StandardErrorPath = "${config.home.homeDirectory}/Library/Logs/herdr-resume.log";
-          };
-        };
-        systemd.user = lib.mkIf isLinux {
-          services.herdr-resume = {
-            Unit.Description = "Restore herdr terminals after a restart";
-            Service = {
-              Type = "oneshot";
-              ExecStart = "${resume}";
-            };
-          };
-          timers.herdr-resume = {
-            Unit.Description = "Restore herdr terminals after a restart";
-            Timer = {
-              OnStartupSec = "30s";
-              OnUnitActiveSec = "60s";
-            };
-            Install.WantedBy = [ "timers.target" ];
+          # herdrCreeper rebuilds the home layout at each switch, so the tree and canvas go in after it.
+          setup.herdrSidebar = {
+            after = [ "herdrCreeper" ];
+            text = ''
+              layout="$HOME/.config/herdr-app/layouts/${herdr.home}.json"
+              if [[ -f "$layout" ]]; then
+                ${lib.getExe pkgs.jq} \
+                  --argjson lists ${json ([ tree ] ++ lower)} \
+                  --argjson line ${json border} \
+                  --argjson col ${json canvas} \
+                  --argjson watch ${json canvasWatch} \
+                  'walk(if type != "object" then .
+                    elif .id == "sidebar-lists" then .children = $lists | .divider = $line
+                    elif (.children | type) == "array" then .children |= map(select(.id != "tabs"))
+                    else . end)
+                    | (if any(.children[]; .id == "canvas") then . else .children += [$col] end)
+                    | .floating = ([.floating[]? | select(.id != "canvas-watch")] + [$watch])' \
+                  "$layout" > "$layout.new"
+                mv "$layout.new" "$layout"
+              fi
+            '';
           };
         };
       };

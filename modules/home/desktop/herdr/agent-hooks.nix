@@ -1,6 +1,6 @@
 {
   # Herdr glue any agent harness calls from its own hooks: Claude Code's settings and pi's extensions.
-  flake.modules.homeManager.herdr =
+  homeModules.herdr =
     { pkgs, ... }:
     let
       # jj, hc and herdr-app come from the user's PATH, so they match the running versions.
@@ -13,7 +13,7 @@
         };
     in
     {
-      home.packages = [
+      homeEnv.packages = [
         (hook "workspace-guard" [ pkgs.jq ])
         (hook "tab-name" [
           pkgs.jq

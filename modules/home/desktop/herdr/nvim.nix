@@ -1,7 +1,7 @@
 { inputs, ... }:
 {
   # herdr-nvim: a file tree in the Files panel with the tab's own nvim beside it.
-  flake.modules.homeManager.herdr =
+  homeModules.herdr =
     {
       config,
       lib,
@@ -10,7 +10,7 @@
     }:
     let
       inherit (inputs.self.packages.${pkgs.stdenv.hostPlatform.system}) herdr-app herdr-nvim;
-      home = "${config.xdg.configHome}/herdr-app";
+      home = "${config.homeEnv.homeDirectory}/.config/herdr-app";
       mods = "${herdr-nvim}/share/herdr-app/mods";
       # The mods run this; it tells the binary where its Lua and the app live.
       wrapper = pkgs.writeShellScript "herdr-nvim-app" ''
@@ -41,19 +41,24 @@
         "${super}-shift-e" = "herdr-nvim.reveal";
       };
 
-      xdg.configFile = config.lib.herdr.modFiles "herdr-nvim" "${mods}/herdr-nvim" // {
-        "herdr-app/mods/herdr-nvim/bin/herdr-nvim".source = wrapper;
-      };
+      homeEnv = {
+        files = config.lib.herdr.modLinks "herdr-nvim" "${mods}/herdr-nvim" // {
+          ".config/herdr-app/mods/herdr-nvim/bin/herdr-nvim" = wrapper;
+        };
 
-      # With no herdr-nvim in the Files slot, mod.open toggles the tab's nvim alone.
-      home.activation.herdrNvimLayout = lib.hm.dag.entryAfter [ "herdrSidebar" ] ''
-        layout=${home}/layouts/${config.lib.herdr.home}.json
-        if [[ -f "$layout" && ! -v DRY_RUN ]]; then
-          ${lib.getExe pkgs.jq} --argjson sync ${json sync} '
-            .floating = ([.floating[]? | select(.id != "herdr-nvim-sync")] + [$sync])' \
-            "$layout" > "$layout.new"
-          mv "$layout.new" "$layout"
-        fi
-      '';
+        # With no herdr-nvim in the Files slot, mod.open toggles the tab's nvim alone.
+        setup.herdrNvimLayout = {
+          after = [ "herdrSidebar" ];
+          text = ''
+            layout="$HOME/.config/herdr-app/layouts/${config.lib.herdr.home}.json"
+            if [[ -f "$layout" ]]; then
+              ${lib.getExe pkgs.jq} --argjson sync ${json sync} '
+                .floating = ([.floating[]? | select(.id != "herdr-nvim-sync")] + [$sync])' \
+                "$layout" > "$layout.new"
+              mv "$layout.new" "$layout"
+            fi
+          '';
+        };
+      };
     };
 }

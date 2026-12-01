@@ -88,8 +88,12 @@
         enableSshSupport = lib.mkDefault true;
         pinentry.package = pkgs.pinentry-curses;
       };
+    };
 
-      home.packages =
+  homeModules.core =
+    { pkgs, ... }:
+    {
+      homeEnv.packages =
         let
           secret = pkgs.writeShellScriptBin "secret" ''
             #!/usr/bin/env bash

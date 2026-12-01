@@ -7,7 +7,7 @@ topLevel: {
       '';
     };
 
-  flake.modules.homeManager.pi =
+  homeModules.pi =
     {
       config,
       lib,
@@ -40,12 +40,12 @@ topLevel: {
       config = lib.mkIf cfg.enable {
         programs.pi.extensionDirs.advisor =
           topLevel.inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pi-advisor;
-        home.file =
+        homeEnv.files =
           lib.optionalAttrs (cfg.settings != { }) {
-            ".pi/agent/advisor.json".source = settingsFormat.generate "pi-advisor.json" cfg.settings;
+            ".pi/agent/advisor.json" = settingsFormat.generate "pi-advisor.json" cfg.settings;
           }
           // lib.optionalAttrs (cfg.watchdog != null) {
-            ".pi/agent/WATCHDOG.md".source = cfg.watchdog;
+            ".pi/agent/WATCHDOG.md" = cfg.watchdog;
           };
       };
     };

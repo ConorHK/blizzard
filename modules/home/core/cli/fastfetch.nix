@@ -1,7 +1,7 @@
 {
-  flake.modules.homeManager.core = {
-    programs.fastfetch = {
-      enable = true;
+  homeModules.core =
+    { pkgs, ... }:
+    {
+      homeEnv.packages = [ pkgs.fastfetch ];
     };
-  };
 }

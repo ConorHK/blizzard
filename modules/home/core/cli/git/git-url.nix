@@ -1,9 +1,9 @@
 { inputs, ... }:
 {
-  flake.modules.homeManager.core =
+  homeModules.core =
     { pkgs, ... }:
     {
-      home.packages = [
+      homeEnv.packages = [
         (inputs.blizzard or inputs.self).packages.${pkgs.stdenv.hostPlatform.system}.git-url
       ];
     };

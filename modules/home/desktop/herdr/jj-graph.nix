@@ -1,6 +1,6 @@
 {
   # A jj log in the sidebar's lower half, after github.com/rabeeh-ta/herdr-git-graph.
-  flake.modules.homeManager.herdr =
+  homeModules.herdr =
     { config, lib, ... }:
     let
       herdr = config.lib.herdr;
@@ -10,7 +10,7 @@
       };
     in
     {
-      xdg.configFile = herdr.modFiles "jj-graph" ./jj-graph;
+      homeEnv.files = herdr.modLinks "jj-graph" ./jj-graph;
 
       programs.herdr-app.sidebar.blocks = [
         {
@@ -29,13 +29,14 @@
       ];
 
       # Herdr draws no SVG reached through a store symlink, so the icons are copied.
-      home.activation.herdrJjGraphIcons = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-        if [[ ! -v DRY_RUN ]]; then
-          dir=${config.xdg.configHome}/herdr-app/mods/jj-graph/icons
+      homeEnv.setup.herdrJjGraphIcons = {
+        after = [ "linkGeneration" ];
+        text = ''
+          dir="$HOME/.config/herdr-app/mods/jj-graph/icons"
           rm -rf "$dir"
           mkdir -p "$dir"
           install -m644 ${icons}/*.svg "$dir/"
-        fi
-      '';
+        '';
+      };
     };
 }

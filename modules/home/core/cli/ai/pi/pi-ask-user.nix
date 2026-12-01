@@ -3,7 +3,7 @@ let
   inherit (config.flake.lib) mkPiExtension;
 in
 {
-  flake.modules.homeManager.pi =
+  homeModules.pi =
     {
       config,
       lib,
@@ -32,7 +32,9 @@ in
       config = lib.mkIf config.programs.pi.askUser.enable {
         # Package entry: loads manifest extensions and skills.
         programs.pi.settings.packages = [ "${pi-ask-user}" ];
-        home.file.".pi/agent/ask-user.json".text = builtins.toJSON config.programs.pi.askUser.settings;
+        homeEnv.files.".pi/agent/ask-user.json" = pkgs.writeText "ask-user.json" (
+          builtins.toJSON config.programs.pi.askUser.settings
+        );
       };
     };
 }

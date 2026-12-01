@@ -3,7 +3,7 @@ let
   inherit (config.flake.lib) mkPiExtension;
 in
 {
-  flake.modules.homeManager.pi =
+  homeModules.pi =
     {
       config,
       lib,
@@ -58,9 +58,9 @@ in
 
       config = lib.mkIf cfg.enable {
         programs.pi.extensionDirs.hermes-memory = pi-hermes-memory;
-        home.file.".pi/agent/hermes-memory-config.json" = lib.mkIf (cfg.settings != { }) {
-          source = settingsFormat.generate "hermes-memory-config.json" cfg.settings;
-        };
+        homeEnv.files.".pi/agent/hermes-memory-config.json" = lib.mkIf (cfg.settings != { }) (
+          settingsFormat.generate "hermes-memory-config.json" cfg.settings
+        );
       };
     };
 }

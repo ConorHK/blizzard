@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake.modules.homeManager.cnvim =
+  homeModules.cnvim =
     {
       config,
       lib,
@@ -19,14 +19,13 @@
       };
 
       config = {
-        xdg.configFile."cnvim/local.lua" = lib.mkIf (config.programs.cnvim.extraLua != "") {
-          text = config.programs.cnvim.extraLua;
-        };
-
         wrappers.fish.extraConfig = "alias vim nvim";
 
-        home = {
+        homeEnv = {
           packages = [ cnvim ];
+          files.".config/cnvim/local.lua" = lib.mkIf (config.programs.cnvim.extraLua != "") (
+            pkgs.writeText "local.lua" config.programs.cnvim.extraLua
+          );
           sessionVariables.EDITOR = "nvim";
         };
       };

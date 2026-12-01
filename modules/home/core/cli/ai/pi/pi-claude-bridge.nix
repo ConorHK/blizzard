@@ -5,7 +5,7 @@ in
 {
   nixpkgs.allowedUnfreePackages = [ "claude-code" ];
 
-  flake.modules.homeManager.pi =
+  homeModules.pi =
     {
       config,
       lib,
@@ -62,9 +62,10 @@ in
           };
         };
         # Writable copy: the bridge records its startup notice.
-        home.activation.piClaudeBridge = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-          run install -Dm644 ${settingsFile} ${config.home.homeDirectory}/.pi/agent/claude-bridge.json
-        '';
+        homeEnv.setup.piClaudeBridge = {
+          after = [ "writeBoundary" ];
+          text = ''install -Dm644 ${settingsFile} "$HOME/.pi/agent/claude-bridge.json"'';
+        };
       };
     };
 }

@@ -2,7 +2,7 @@
 {
   # A telescope-style picker over every pane: by name, or by the text on its screen and in its
   # history, with the chosen pane's screen in its own colors beside the list.
-  flake.modules.homeManager.herdr =
+  homeModules.herdr =
     {
       config,
       lib,
@@ -25,7 +25,7 @@
       '';
     in
     {
-      xdg.configFile = config.lib.herdr.modFiles "pane-picker" source;
+      homeEnv.files = config.lib.herdr.modLinks "pane-picker" source;
 
       programs.herdr-app.keys.global."alt-g" = "mod.open:pane-picker";
     };

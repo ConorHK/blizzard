@@ -4,7 +4,7 @@
     hl.bind("SUPER + Return", hl.dsp.exec_cmd("uwsm app -- kitty"))
   '';
 
-  flake.modules.homeManager.kitty = {
+  homeModules.kitty = {
     imports = [ config.flake.wrappers.kitty.install ];
 
     wrappers = {
@@ -19,14 +19,14 @@
         end
       '';
     };
-
-    programs.zsh.initContent = ''
-      if test -n "$KITTY_INSTALLATION_DIR"; then
-        export KITTY_SHELL_INTEGRATION="no-rc"
-        autoload -Uz -- "$KITTY_INSTALLATION_DIR"/shell-integration/zsh/kitty-integration
-        kitty-integration
-        unfunction kitty-integration
-      fi
-    '';
   };
+
+  flake.modules.homeManager.kitty.programs.zsh.initContent = ''
+    if test -n "$KITTY_INSTALLATION_DIR"; then
+      export KITTY_SHELL_INTEGRATION="no-rc"
+      autoload -Uz -- "$KITTY_INSTALLATION_DIR"/shell-integration/zsh/kitty-integration
+      kitty-integration
+      unfunction kitty-integration
+    fi
+  '';
 }

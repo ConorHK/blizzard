@@ -9,7 +9,7 @@ let
   };
 in
 {
-  flake.modules.homeManager.ai =
+  homeModules.ai =
     { pkgs, ... }:
     let
       # A skill is prompt text from a third party, so read the diff before moving the tag.
@@ -21,7 +21,7 @@ in
       };
     in
     {
-      imports = [ config.flake.modules.homeManager.pi ];
+      imports = [ config.flake.modules.generic.pi ];
       programs = {
         ai.skills.simple-english = "${simpleEnglish}/skills/simple-english";
         pi = {

@@ -1,6 +1,6 @@
 {
   # pi-claude-bridge already allows claude-code as unfree.
-  flake.modules.homeManager.claude =
+  homeModules.claude =
     {
       config,
       lib,
@@ -83,19 +83,23 @@
         };
       };
       settingsFile = (pkgs.formats.json { }).generate "claude-settings.json" settings;
-      home = config.home.homeDirectory;
       # Claude Code reads every ~/.claude/rules/*.md as user memory.
       ruleInstalls = lib.mapAttrsToList (
-        name: src: "run install -Dm644 ${src} ${home}/.claude/rules/${name}-do-not-delete.md"
+        name: src: ''install -Dm644 ${src} "$HOME/.claude/rules/${name}-do-not-delete.md"''
       ) config.programs.pi.rules;
     in
     {
-      home.packages = [ pkgs.claude-code ];
+      homeEnv = {
+        packages = [ pkgs.claude-code ];
 
-      # Writable copy: Claude Code rewrites settings.json.
-      home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        run install -Dm644 ${settingsFile} ${home}/.claude/settings.json
-        ${lib.concatStringsSep "\n" ruleInstalls}
-      '';
+        # Writable copy: Claude Code rewrites settings.json.
+        setup.claudeSettings = {
+          after = [ "writeBoundary" ];
+          text = ''
+            install -Dm644 ${settingsFile} "$HOME/.claude/settings.json"
+            ${lib.concatStringsSep "\n" ruleInstalls}
+          '';
+        };
+      };
     };
 }

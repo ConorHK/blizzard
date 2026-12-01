@@ -1,7 +1,7 @@
 { inputs, ... }:
 {
   # herdr-show draws a page in the canvas sidebar: pi's show_ui tool runs it, and Claude Code learns it from a skill.
-  flake.modules.homeManager.herdr =
+  homeModules.herdr =
     { lib, pkgs, ... }:
     let
       inherit (inputs.self.packages.${pkgs.stdenv.hostPlatform.system}) herdr-core;
@@ -18,7 +18,9 @@
           );
     in
     {
-      home.packages = [ show ];
-      home.file.".claude/skills/herdr-show/SKILL.md".source = ./herdr-show/SKILL.md;
+      homeEnv = {
+        packages = [ show ];
+        files.".claude/skills/herdr-show/SKILL.md" = ./herdr-show/SKILL.md;
+      };
     };
 }

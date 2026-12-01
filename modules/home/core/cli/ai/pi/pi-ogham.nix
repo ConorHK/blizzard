@@ -7,7 +7,7 @@ topLevel: {
       '';
     };
 
-  flake.modules.homeManager.pi =
+  homeModules.pi =
     {
       config,
       lib,
@@ -35,7 +35,7 @@ topLevel: {
 
       config = lib.mkIf cfg.enable {
         programs.pi.extensionDirs.ogham = pi-ogham;
-        home.file.".pi/agent/ogham.json".source = settingsFormat.generate "pi-ogham.json" (
+        homeEnv.files.".pi/agent/ogham.json" = settingsFormat.generate "pi-ogham.json" (
           { zg = lib.getExe' zvec-grep "zg"; } // cfg.settings
         );
       };

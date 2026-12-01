@@ -3,7 +3,7 @@ let
   inherit (config.flake.wrappers.zellij) install;
 in
 {
-  flake.modules.homeManager.zellij =
+  homeModules.zellij =
     {
       config,
       pkgs,
@@ -38,6 +38,6 @@ in
         shell = lib.getExe config.wrappers.fish.wrapper;
       };
 
-      home.packages = [ sesh ];
+      homeEnv.packages = [ sesh ];
     };
 }

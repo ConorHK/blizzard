@@ -3,13 +3,13 @@ let
   inherit (config.flake.wrappers.git) install;
 in
 {
-  flake.modules.homeManager.core =
+  homeModules.core =
     { pkgs, ... }:
     {
       imports = [ install ];
       wrappers.git.enable = true;
 
-      home.packages = [
+      homeEnv.packages = [
         pkgs.difftastic
         pkgs.git-absorb
         pkgs.pre-commit

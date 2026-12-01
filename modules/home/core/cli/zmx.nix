@@ -1,9 +1,9 @@
 { inputs, ... }:
 {
-  flake.modules.homeManager.core =
+  homeModules.core =
     { pkgs, ... }:
     {
-      home.packages = [
+      homeEnv.packages = [
         pkgs.zmx
         (inputs.blizzard or inputs.self).packages.${pkgs.stdenv.hostPlatform.system}.zmx-open
       ];

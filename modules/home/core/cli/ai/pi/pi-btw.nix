@@ -3,7 +3,7 @@ let
   inherit (config.flake.lib) mkPiExtension;
 in
 {
-  flake.modules.homeManager.pi =
+  homeModules.pi =
     {
       pkgs,
       ...

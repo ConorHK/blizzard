@@ -21,7 +21,7 @@ topLevel: {
       };
     };
 
-  flake.modules.homeManager.pi =
+  homeModules.pi =
     {
       config,
       lib,
@@ -77,15 +77,13 @@ topLevel: {
           ttsr = {
             # Consumers' dirs land after this one.
             ruleDirs = lib.mkBefore [ ./ttsr-rules ];
-            rulesSource = lib.mkDefault "${config.home.homeDirectory}/repositories/blizzard/modules/home/core/cli/ai/pi/ttsr-rules";
+            rulesSource = lib.mkDefault "${config.homeEnv.homeDirectory}/repositories/blizzard/modules/home/core/cli/ai/pi/ttsr-rules";
           };
         };
-        home.file =
-          lib.mapAttrs' (
-            name: source: lib.nameValuePair ".pi/agent/rules/${name}.md" { inherit source; }
-          ) rules
+        homeEnv.files =
+          lib.mapAttrs' (name: source: lib.nameValuePair ".pi/agent/rules/${name}.md" source) rules
           // lib.optionalAttrs (settings != { }) {
-            ".pi/agent/ttsr.json".source = settingsFormat.generate "pi-ttsr.json" settings;
+            ".pi/agent/ttsr.json" = settingsFormat.generate "pi-ttsr.json" settings;
           };
       };
     };

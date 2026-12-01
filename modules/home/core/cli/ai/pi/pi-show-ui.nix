@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.pi =
+  homeModules.pi =
     { config, lib, ... }:
     {
       options.programs.pi.showUi.enable =

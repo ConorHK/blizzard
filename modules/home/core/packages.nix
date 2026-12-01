@@ -1,8 +1,8 @@
 {
-  flake.modules.homeManager.core =
+  homeModules.core =
     { lib, pkgs, ... }:
     {
-      home.packages = lib.attrValues {
+      homeEnv.packages = lib.attrValues {
         inherit (pkgs)
           fd
           file

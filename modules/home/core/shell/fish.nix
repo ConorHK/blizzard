@@ -3,13 +3,17 @@ let
   inherit (config.flake.wrappers.fish) install;
 in
 {
-  flake.modules.homeManager.core =
+  homeModules.core =
+    { config, lib, ... }:
     {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
+      imports = [ install ];
+      wrappers.fish.enable = true;
+
+      homeEnv.sessionVariables.SHELLS = lib.getExe config.wrappers.fish.wrapper;
+    };
+
+  flake.modules.homeManager.core =
+    { config, pkgs, ... }:
     let
       # fish cannot read hm-session-vars.sh.
       sessionVariables = pkgs.runCommandLocal "hm-session-vars.fish" { } ''
@@ -23,11 +27,6 @@ in
       '';
     in
     {
-      imports = [ install ];
-      wrappers.fish.enable = true;
-
-      home.sessionVariables.SHELLS = lib.getExe config.wrappers.fish.wrapper;
-
       # fish reads conf.d before the wrapper's config, in scripts too.
       xdg.configFile."fish/conf.d/hm-session-vars.fish".source = sessionVariables;
     };

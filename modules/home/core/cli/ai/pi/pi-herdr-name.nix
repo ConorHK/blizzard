@@ -1,5 +1,5 @@
 {
-  flake.modules.homeManager.pi = {
+  homeModules.pi = {
     programs.pi.extensions.herdr-name = ./herdr-name.ts;
   };
 }

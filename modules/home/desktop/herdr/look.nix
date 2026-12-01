@@ -3,16 +3,14 @@ let
   c = config.flake.lib.base16Scheme;
 in
 {
-  flake.modules.homeManager.herdr =
+  homeModules.herdr =
     {
-      config,
       lib,
       pkgs,
       ...
     }:
     let
       inherit (inputs.self.packages.${pkgs.stdenv.hostPlatform.system}) creeper-otf creeper-ttf;
-      home = "${config.xdg.configHome}/herdr-app";
 
       theme = {
         background = c.base00;
@@ -68,8 +66,8 @@ in
             ext = "otf";
           };
       fontFile = style: {
-        name = "herdr-app/fonts/creeper-${style}.${font.ext}";
-        value.source = "${font.dir}/creeper-${style}.${font.ext}";
+        name = ".config/herdr-app/fonts/creeper-${style}.${font.ext}";
+        value = "${font.dir}/creeper-${style}.${font.ext}";
       };
     in
     {
@@ -83,31 +81,37 @@ in
         };
       };
 
-      xdg.configFile = {
-        "herdr-app/themes/alduin.json".text = builtins.toJSON theme;
-      }
-      // lib.listToAttrs (
-        map fontFile [
-          "regular"
-          "bold"
-        ]
-      );
+      homeEnv = {
+        files = {
+          ".config/herdr-app/themes/alduin.json" = pkgs.writeText "alduin.json" (builtins.toJSON theme);
+        }
+        // lib.listToAttrs (
+          map fontFile [
+            "regular"
+            "bold"
+          ]
+        );
 
-      # The app writes settings.json from its Settings screen, so merge into it.
-      # App screens and toasts draw at sizes creeper lacks, so they keep the default font.
-      home.activation.herdrLook = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-        if [[ ! -v DRY_RUN ]]; then
-          settings=${home}/settings.json
-          mkdir -p ${home}
-          { cat "$settings" 2>/dev/null || echo '{}'; } \
-            | ${lib.getExe pkgs.jq} '. + ${builtins.toJSON look} | del(.ui_font)' > "$settings.new"
-          mv "$settings.new" "$settings"
-        fi
-      '';
+        # The app writes settings.json from its Settings screen, so merge into it.
+        # App screens and toasts draw at sizes creeper lacks, so they keep the default font.
+        setup.herdrLook = {
+          after = [ "linkGeneration" ];
+          text = ''
+            settings="$HOME/.config/herdr-app/settings.json"
+            mkdir -p "$HOME/.config/herdr-app"
+            { cat "$settings" 2>/dev/null || echo '{}'; } \
+              | ${lib.getExe pkgs.jq} '. + ${builtins.toJSON look} | del(.ui_font)' > "$settings.new"
+            mv "$settings.new" "$settings"
+          '';
+        };
 
-      # Shipped mods exist only once the app has run, so clone them at switch time.
-      home.activation.herdrCreeper = lib.hm.dag.entryAfter [ "linkGeneration" ] ''
-        run ${pkgs.python3.interpreter} -I ${./creeper.py} ${home} ${look.font}
-      '';
+        # Shipped mods exist only once the app has run, so clone them at switch time.
+        setup.herdrCreeper = {
+          after = [ "linkGeneration" ];
+          text = ''
+            ${pkgs.python3.interpreter} -I ${./creeper.py} "$HOME/.config/herdr-app" ${look.font}
+          '';
+        };
+      };
     };
 }

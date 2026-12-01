@@ -1,5 +1,5 @@
 topLevel: {
-  flake.modules.homeManager.pi =
+  homeModules.pi =
     {
       config,
       lib,
@@ -125,36 +125,33 @@ topLevel: {
           };
           themes.blizzard = ./themes/blizzard.json;
         };
-        home = {
+        homeEnv = {
           packages = [
             piPackage
             pkgs.nixd
           ]
           ++ lib.optional cfg.jail.enable jailScript;
-          file =
-            lib.mapAttrs' (
-              name: src: lib.nameValuePair ".pi/agent/extensions/${name}.ts" { source = src; }
-            ) cfg.extensions
-            // lib.mapAttrs' (
-              name: src: lib.nameValuePair ".pi/agent/extensions/${name}" { source = src; }
-            ) cfg.extensionDirs
-            // lib.mapAttrs' (
-              name: src: lib.nameValuePair ".pi/agent/themes/${name}.json" { source = src; }
-            ) cfg.themes
+          files =
+            lib.mapAttrs' (name: src: lib.nameValuePair ".pi/agent/extensions/${name}.ts" src) cfg.extensions
+            // lib.mapAttrs' (name: src: lib.nameValuePair ".pi/agent/extensions/${name}" src) cfg.extensionDirs
+            // lib.mapAttrs' (name: src: lib.nameValuePair ".pi/agent/themes/${name}.json" src) cfg.themes
             // lib.optionalAttrs (cfg.models != { }) {
-              ".pi/agent/models.json".source = modelsFile;
+              ".pi/agent/models.json" = modelsFile;
             };
           # Writable copies: pi rewrites settings.json.
-          activation.piSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-            run install -Dm644 ${settingsFile} ${config.home.homeDirectory}/.pi/agent/settings.json
-            ${
-              if cfg.rules != { } then
-                "run install -Dm644 ${rulesFile} ${config.home.homeDirectory}/.pi/agent/AGENTS.md"
-              else
-                # No stale AGENTS.md when rules empty.
-                "run rm -f ${config.home.homeDirectory}/.pi/agent/AGENTS.md"
-            }
-          '';
+          setup.piSettings = {
+            after = [ "writeBoundary" ];
+            text = ''
+              install -Dm644 ${settingsFile} "$HOME/.pi/agent/settings.json"
+              ${
+                if cfg.rules != { } then
+                  ''install -Dm644 ${rulesFile} "$HOME/.pi/agent/AGENTS.md"''
+                else
+                  # No stale AGENTS.md when rules empty.
+                  ''rm -f "$HOME/.pi/agent/AGENTS.md"''
+              }
+            '';
+          };
         };
       };
     };

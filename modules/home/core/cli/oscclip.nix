@@ -1,7 +1,7 @@
 {
-  flake.modules.homeManager.core =
+  homeModules.core =
     { pkgs, ... }:
     {
-      home.packages = [ pkgs.oscclip ];
+      homeEnv.packages = [ pkgs.oscclip ];
     };
 }

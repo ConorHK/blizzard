@@ -1,6 +1,6 @@
 { inputs, ... }:
 {
-  flake.modules.homeManager.herdr =
+  homeModules.herdr =
     {
       config,
       lib,
@@ -20,26 +20,30 @@
       };
 
       config = {
-        home.packages = [
-          herdr-app
-          herdr-core
-        ];
+        homeEnv = {
+          packages = [
+            herdr-app
+            herdr-core
+          ];
 
-        xdg.configFile = {
-          # New terminals get fish, not the login shell.
-          "herdr-core/config.toml".source = (pkgs.formats.toml { }).generate "herdr-core.toml" {
-            shell = [ (lib.getExe config.wrappers.fish.wrapper) ];
+          files = {
+            # New terminals get fish, not the login shell.
+            ".config/herdr-core/config.toml" = (pkgs.formats.toml { }).generate "herdr-core.toml" {
+              shell = [ (lib.getExe config.wrappers.fish.wrapper) ];
+            };
+
+            # Linked per file, since the app writes type files into mod folders.
+            ".config/herdr-app/mods/bsp/main.js" = ./bsp/main.js;
+            ".config/herdr-app/mods/bsp/mod.json" = ./bsp/mod.json;
+            ".config/herdr-app/mods/workers/main.js" = ./workers/main.js;
+            ".config/herdr-app/mods/workers/mod.json" = ./workers/mod.json;
+            ".config/herdr-app/mods/spacer/main.js" = ./spacer/main.js;
+            ".config/herdr-app/mods/spacer/mod.json" = ./spacer/mod.json;
+
+            ".config/herdr-app/keys.json" = pkgs.writeText "keys.json" (
+              builtins.toJSON config.programs.herdr-app.keys
+            );
           };
-
-          # Linked per file, since the app writes type files into mod folders.
-          "herdr-app/mods/bsp/main.js".source = ./bsp/main.js;
-          "herdr-app/mods/bsp/mod.json".source = ./bsp/mod.json;
-          "herdr-app/mods/workers/main.js".source = ./workers/main.js;
-          "herdr-app/mods/workers/mod.json".source = ./workers/mod.json;
-          "herdr-app/mods/spacer/main.js".source = ./spacer/main.js;
-          "herdr-app/mods/spacer/mod.json".source = ./spacer/mod.json;
-
-          "herdr-app/keys.json".text = builtins.toJSON config.programs.herdr-app.keys;
         };
 
         # The app has no prefix chords, so herdr prefix binds move to alt.

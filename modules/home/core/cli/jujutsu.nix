@@ -1,6 +1,6 @@
 { config, ... }:
 {
-  flake.modules.homeManager.jujutsu = {
+  homeModules.jujutsu = {
     imports = [ config.flake.wrappers.jujutsu.install ];
     wrappers.jujutsu.enable = true;
   };

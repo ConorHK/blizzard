@@ -1,7 +1,7 @@
 { inputs, ... }:
 {
   # The tools' own manuals as skills for claude-code and pi, so they match the installed versions.
-  flake.modules.homeManager.herdr =
+  homeModules.herdr =
     { lib, pkgs, ... }:
     let
       inherit (inputs.self.packages.${pkgs.stdenv.hostPlatform.system}) herdr-app herdr-core;
@@ -26,14 +26,14 @@
         '';
     in
     {
-      home.file = lib.concatMapAttrs (
+      homeEnv.files = lib.concatMapAttrs (
         name: s:
         let
           file = skillFile name s;
         in
         {
-          ".claude/skills/${name}/SKILL.md".source = file;
-          ".pi/agent/skills/${name}/SKILL.md".source = file;
+          ".claude/skills/${name}/SKILL.md" = file;
+          ".pi/agent/skills/${name}/SKILL.md" = file;
         }
       ) skills;
     };

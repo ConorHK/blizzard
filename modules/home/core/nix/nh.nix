@@ -1,11 +1,11 @@
 {
-  flake.modules.homeManager.nh =
+  homeModules.nh =
     { lib, config, ... }:
     {
       programs.nh = {
         enable = true;
 
-        flake = lib.mkDefault "${config.home.homeDirectory}/repositories/blizzard";
+        flake = lib.mkDefault "${config.homeEnv.homeDirectory}/repositories/blizzard";
       };
     };
 }

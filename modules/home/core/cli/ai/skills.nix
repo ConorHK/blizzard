@@ -1,6 +1,6 @@
 { lib, ... }:
 {
-  flake.modules.homeManager.ai =
+  homeModules.ai =
     { config, ... }:
     let
       cfg = config.programs.ai;
@@ -13,24 +13,15 @@
       };
 
       config = {
-        home.file = lib.concatMapAttrs (
-          name: source:
-          let
-            # Claude Code skips a skill folder that is a symlink, so link the files inside.
-            skill = {
-              inherit source;
-              recursive = true;
-            };
-          in
-          {
-            ".agents/skills/${name}" = skill;
-            # Claude Code reads only its own folder, not the shared one.
-            ".claude/skills/${name}" = skill;
-          }
-        ) cfg.skills;
+        # Claude Code skips a skill folder that is a symlink, so the files inside are linked.
+        homeEnv.trees = lib.concatMapAttrs (name: source: {
+          ".agents/skills/${name}" = source;
+          # Claude Code reads only its own folder, not the shared one.
+          ".claude/skills/${name}" = source;
+        }) cfg.skills;
 
         programs.pi.jail.readOnly = lib.mkIf (cfg.skills != { }) [
-          "${config.home.homeDirectory}/.agents/skills"
+          "${config.homeEnv.homeDirectory}/.agents/skills"
         ];
       };
     };
