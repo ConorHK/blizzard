@@ -59,6 +59,34 @@ Revolut notification "You spent EUR 25 / Available credit ..."
 - The phone queues unsent items and retries on the next notification and
   whenever the settings screen opens.
 
+## Phone tunnel
+
+The phone is a plain WireGuard peer of wg0
+([`wireguard.nix`](../modules/nixos/server/wireguard.nix)). The peer has a
+preshared key on top of its key pair, so recorded traffic stays safe from a
+quantum computer.
+
+leprechaun writes the key once, when wg0 starts, and it never enters git.
+The phone gets it by hand:
+
+1. Read it on leprechaun:
+
+   ```bash
+   sudo cat /var/lib/wireguard/wg0-phone-psk
+   ```
+
+2. In the phone's WireGuard app, edit the tunnel and set the peer's
+   preshared key.
+
+Type it or scan it from the screen. Sent through the tunnel, a recording of
+that session would give it away later.
+
+The tunnel is down from the deploy that adds or replaces the key until the
+phone has it, and everything the phone reaches through wg0 stops with it,
+imports included. Do not leave that deploy to the 06:00 window. Ship it by
+hand with the phone nearby ("Ship before the window" in
+[deploy.md](deploy.md)).
+
 ## Install the app
 
 Plug the phone in with USB debugging on, then:

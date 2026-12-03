@@ -5,6 +5,7 @@
       wgSubnet = "10.100.0.0/24";
       wgPort = 51820;
       privateKeyFile = "/var/lib/wireguard/wg0-private";
+      phonePskFile = "/var/lib/wireguard/wg0-phone-psk";
     in
     {
       # Forward phone traffic from wg0 onto the tailnet.
@@ -23,6 +24,14 @@
         inherit privateKeyFile;
         generatePrivateKeyFile = true;
 
+        # A preshared key keeps recorded traffic safe from a quantum computer.
+        # Root-only like the private key, and copied to the phone by hand.
+        preSetup = ''
+          if [ ! -s ${phonePskFile} ]; then
+            (umask 077; ${pkgs.wireguard-tools}/bin/wg genpsk > ${phonePskFile})
+          fi
+        '';
+
         # Masquerade wg0 traffic onto tailscale0 so tailnet peers route replies
         # back to leprechaun (no subnet-route advertisement or ACL change needed).
         # Also export the public key to a world-readable file for client config.
@@ -39,6 +48,7 @@
           {
             # phone (plain WireGuard, replaces the Tailscale client)
             publicKey = "pP2lrJ5n2Hm7t7gDYSSPH9jjbJdRdfaRTST+5WSPRy0="; # pragma: allowlist secret -- WireGuard public key, not sensitive
+            presharedKeyFile = phonePskFile;
             allowedIPs = [ "10.100.0.2/32" ];
           }
         ];
