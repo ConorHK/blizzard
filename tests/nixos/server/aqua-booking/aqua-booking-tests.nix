@@ -220,6 +220,8 @@
           authInstance = "http://127.0.0.1:9090/";
           timezone = "UTC";
           releaseHorizonDays = 1;
+          # Midnight puts every run past release, whatever hour CI starts.
+          releaseTime = "00:00";
           # Tiny budget so the retry loop exercises quickly instead of the default.
           retry = {
             budgetSeconds = 3;
