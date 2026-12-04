@@ -52,6 +52,13 @@ Extra arguments pass through to `mkDerivation`. Use that for native
 modules. [`pi-hermes-memory.nix`](../modules/home/core/cli/ai/pi/pi-hermes-memory.nix)
 keeps one `better-sqlite3` prebuild and runs `autoPatchelfHook` on Linux.
 
+`postInstall` also patches upstream source.
+[`pi-tool-display.nix`](../modules/home/core/cli/ai/pi/pi-tool-display.nix)
+turns off the bash spinner. In regular TUI mode, pi reprints the whole
+transcript when a line above the screen changes, and the spinner changed
+one five times a second. `--replace-fail` fails the build when an update
+moves the patched line.
+
 ### Add one
 
 1. Add it to `npm/package.json` with a pinned version.
