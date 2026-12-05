@@ -148,8 +148,19 @@
               "--unset"
               "HL_INITIAL_WORKSPACE_TOKEN"
               # Nothing writes profiles.ini any more, so the profile is named here.
-              "--add-flags"
-              "--profile \"\$HOME/.mozilla/firefox/primary\""
+              # Automation passes its own profile; forcing ours leaks webdriver containers into it.
+              "--run"
+              ''
+                use_primary=1
+                for arg; do
+                  case "$arg" in
+                    -profile | --profile | -P | --P | -ProfileManager | --ProfileManager) use_primary= ;;
+                  esac
+                done
+                if [ -n "$use_primary" ]; then
+                  set -- --profile "$HOME/.mozilla/firefox/primary" "$@"
+                fi
+              ''
             ];
           });
     in
