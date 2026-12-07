@@ -14,14 +14,9 @@ import {
 	serializeConversation,
 } from "@earendil-works/pi-coding-agent";
 import {
-	applyCuration,
 	appendTopic,
-	CURATE_SYSTEM,
-	candidateUrls,
 	clip,
-	curateInput,
 	PROMOTE_SYSTEM,
-	parseCuration,
 	parsePromotion,
 	promoteInput,
 	relativeLink,
@@ -29,6 +24,7 @@ import {
 	taskChoices,
 	withoutBookkeeping,
 } from "./curate.ts";
+import { MAX_TRANSCRIPT, openCurator, WINS_DIR, withGuidance } from "./curator.ts";
 import { type Hit, reindex, search } from "./knowledge.ts";
 import { labeller, type TaskLabel } from "./label.ts";
 import { withLock } from "./lock.ts";
@@ -57,33 +53,22 @@ import {
 import {
 	addDays,
 	addMeasured,
-	ARTIFACT_KINDS,
 	type ArtifactKind,
 	type ArtifactRules,
-	artifactsOf,
 	compileRules,
 	closeDue,
 	FOLLOW_UP_DAYS,
 	type FollowUp,
 	impactDue,
 	legacyWins,
-	mergeArtifacts,
 	parseMeasure,
-	parseWinFile,
-	renderWinFile,
-	renderWinsIndex,
 	type Win,
-	type WinRecord,
-	urlsIn,
-	winFile,
 	winsFor,
 } from "./wins.ts";
 
 const ENTRY = "ogham-task";
 // Other extensions, such as herdr-name, hear which task the session works on.
 const TASK_EVENT = "ogham:task";
-const WINS_DIR = "wins";
-const MAX_TRANSCRIPT = 60_000;
 const MAX_CONTEXT = 8_000;
 const MAX_FOLLOW_UPS = 3;
 
@@ -142,7 +127,9 @@ export default function (pi: ExtensionAPI) {
 	let indexDirty = false;
 
 	const store = openStore(vault);
-	const { abs, read, save, edit, createOnce, taskRows, writeIndex } = store;
+	const { abs, read, save, edit, taskRows, writeIndex } = store;
+	const curator = openCurator(store, () => rules);
+	const { recordWin, refreshWins, winRecords, writeWins } = curator;
 
 	async function updateWorker(status: string): Promise<void> {
 		if (bound) await store.setWorker(bound.ref, session, status, process.env.HC_TERMINAL_ID);
@@ -185,10 +172,9 @@ export default function (pi: ExtensionAPI) {
 		const model = resolveModel(ctx);
 		if (!model) throw new Error("no model for ogham");
 		const message: Message = { role: "user", content: [{ type: "text", text: input }], timestamp: Date.now() };
-		const guidance = settings.winGuidance ? `\n\nWin guidance from the user:\n${settings.winGuidance}` : "";
 		const response = await ctx.modelRegistry.complete(
 			model,
-			{ systemPrompt: system + guidance, messages: [message] },
+			{ systemPrompt: withGuidance(system, settings.winGuidance), messages: [message] },
 			{ cacheRetention: "none", sessionId: uuidv7(), signal: AbortSignal.timeout(180_000) },
 		);
 		if (response.stopReason === "error" || response.stopReason === "aborted") {
@@ -200,64 +186,6 @@ export default function (pi: ExtensionAPI) {
 			.join("\n");
 	}
 
-	async function recordWin(win: Win, binding: Binding, extra: Partial<WinRecord> = {}): Promise<void> {
-		const task = taskNotePath(binding.ref);
-		const note = (await read(abs(task))) ?? "";
-		const initiative = readFrontmatter(note).initiative || undefined;
-		const artifacts = artifactsOf([...urlsIn(note), ...win.evidence], rules);
-		const date = stamp(new Date()).slice(0, 10);
-		await mkdir(abs(WINS_DIR), { recursive: true });
-		for (let n = 1; ; n++) {
-			const file = winFile(date, win.title, n);
-			const record: WinRecord = { ...win, ...extra, file, date, task, initiative, artifacts };
-			if (await createOnce(abs(file), renderWinFile(record, binding.title))) break;
-		}
-		await writeWins();
-	}
-
-	/** Adds the task's newer artifacts to its wins. */
-	async function refreshWins(task: string): Promise<void> {
-		const urls = urlsIn((await read(abs(task))) ?? "");
-		let changed = false;
-		for (const record of (await winRecords()).filter((item) => item.task === task)) {
-			const merged = mergeArtifacts(record.artifacts, artifactsOf([...urls, ...record.evidence], rules));
-			if (ARTIFACT_KINDS.every((kind) => merged[kind].length === record.artifacts[kind].length)) continue;
-			const lists = Object.fromEntries(ARTIFACT_KINDS.filter((kind) => merged[kind].length).map((kind) => [kind, merged[kind]]));
-			await edit(abs(record.file), (text) => setFrontmatter(text, lists));
-			changed = true;
-		}
-		if (changed) await writeWins();
-	}
-
-	async function winRecords(): Promise<WinRecord[]> {
-		const dir = abs(WINS_DIR);
-		const names = existsSync(dir) ? (await readdir(dir)).filter((name) => name.endsWith(".md")).sort() : [];
-		const records: WinRecord[] = [];
-		for (const name of names) {
-			const file = path.posix.join(WINS_DIR, name);
-			const record = parseWinFile(file, (await read(abs(file))) ?? "");
-			if (record) records.push(record);
-		}
-		return records;
-	}
-
-	/** Imports old-format entries, then rebuilds wins.md. */
-	async function writeWins(): Promise<void> {
-		await withLock(abs(WINS), async () => {
-			const legacy = legacyWins((await read(abs(WINS))) ?? "");
-			if (legacy.length) await mkdir(abs(WINS_DIR), { recursive: true });
-			for (const record of legacy) {
-				const note = record.task ? ((await read(abs(record.task))) ?? "") : "";
-				const title = /^# (.+)$/m.exec(note)?.[1];
-				const initiative = readFrontmatter(note).initiative || undefined;
-				const artifacts = artifactsOf([...urlsIn(note), ...record.evidence], rules);
-				await createOnce(abs(record.file), renderWinFile({ ...record, initiative, artifacts }, title));
-			}
-			const records = await winRecords();
-			if (records.length || existsSync(abs(WINS))) await save(abs(WINS), renderWinsIndex(records));
-		});
-	}
-
 	async function migrateWins(): Promise<void> {
 		const legacy = legacyWins((await read(abs(WINS))) ?? "");
 		if (legacy.some((record) => !existsSync(abs(record.file)))) await writeWins();
@@ -267,32 +195,8 @@ export default function (pi: ExtensionAPI) {
 	}
 
 	async function curate(ctx: ExtensionContext, binding: Binding, transcript: string): Promise<void> {
-		const file = abs(taskNotePath(binding.ref));
-		const note = await read(file);
-		if (!note) return;
-		const wins = winsFor(await winRecords(), taskNotePath(binding.ref));
-		const candidates = candidateUrls(transcript, note);
-		const reply = await ask(ctx, CURATE_SYSTEM, curateInput(note, clip(transcript, MAX_TRANSCRIPT), candidates, wins));
-		const update = parseCuration(reply, candidates);
-		if (!update) throw new Error("curator reply was not JSON");
-		const now = new Date();
-		await edit(file, (text) => {
-			const current = readFrontmatter(text);
-			const fields: Record<string, string> = { updated: stamp(now) };
-			// A person confirms done through the close prompt.
-			if (current.status !== "done" && update.state === "done") {
-				if (!current.resolved) fields.resolved = stamp(now).slice(0, 10);
-			} else if (current.status !== "done" && update.state) {
-				fields.status = update.state;
-				if (current.resolved) fields.resolved = "";
-			}
-			if (update.initiative && !current.initiative) fields.initiative = update.initiative;
-			return setFrontmatter(applyCuration(text, update, now, workerId(session)), fields);
-		});
-		if (update.win) await recordWin(update.win, binding);
-		if (update.links.length) await refreshWins(taskNotePath(binding.ref));
-		await writeIndex();
-		refreshIndex();
+		const ran = await curator.curate(binding, transcript, workerId(session), (system, input) => ask(ctx, system, input));
+		if (ran) refreshIndex();
 	}
 
 	async function topicList(): Promise<string> {

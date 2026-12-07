@@ -1,0 +1,130 @@
+// Wins on disk, and the side model's update of a task note after a run; shared by every agent harness.
+import { existsSync } from "node:fs";
+import { mkdir, readdir } from "node:fs/promises";
+import * as path from "node:path";
+import { applyCuration, CURATE_SYSTEM, candidateUrls, clip, curateInput, parseCuration } from "./curate.ts";
+import { withLock } from "./lock.ts";
+import { type Binding, type Store, WINS } from "./store.ts";
+import { readFrontmatter, setFrontmatter, stamp, taskNotePath } from "./vault.ts";
+import {
+	ARTIFACT_KINDS,
+	type ArtifactRules,
+	artifactsOf,
+	legacyWins,
+	mergeArtifacts,
+	parseWinFile,
+	renderWinFile,
+	renderWinsIndex,
+	urlsIn,
+	type Win,
+	type WinRecord,
+	winFile,
+	winsFor,
+} from "./wins.ts";
+
+export const WINS_DIR = "wins";
+export const MAX_TRANSCRIPT = 60_000;
+
+/** Sends one prompt to the side model and returns its reply. */
+export type Ask = (system: string, input: string) => Promise<string>;
+
+export type Curator = ReturnType<typeof openCurator>;
+
+export function withGuidance(system: string, guidance?: string): string {
+	return guidance ? `${system}\n\nWin guidance from the user:\n${guidance}` : system;
+}
+
+/** `rules` is read on each use, since a new session can load other settings. */
+export function openCurator(store: Store, rules: () => ArtifactRules) {
+	const { abs, read, save, edit, createOnce } = store;
+
+	async function recordWin(win: Win, binding: Binding, extra: Partial<WinRecord> = {}): Promise<void> {
+		const task = taskNotePath(binding.ref);
+		const note = (await read(abs(task))) ?? "";
+		const initiative = readFrontmatter(note).initiative || undefined;
+		const artifacts = artifactsOf([...urlsIn(note), ...win.evidence], rules());
+		const date = stamp(new Date()).slice(0, 10);
+		await mkdir(abs(WINS_DIR), { recursive: true });
+		for (let n = 1; ; n++) {
+			const file = winFile(date, win.title, n);
+			const record: WinRecord = { ...win, ...extra, file, date, task, initiative, artifacts };
+			if (await createOnce(abs(file), renderWinFile(record, binding.title))) break;
+		}
+		await writeWins();
+	}
+
+	/** Adds the task's newer artifacts to its wins. */
+	async function refreshWins(task: string): Promise<void> {
+		const urls = urlsIn((await read(abs(task))) ?? "");
+		let changed = false;
+		for (const record of (await winRecords()).filter((item) => item.task === task)) {
+			const merged = mergeArtifacts(record.artifacts, artifactsOf([...urls, ...record.evidence], rules()));
+			if (ARTIFACT_KINDS.every((kind) => merged[kind].length === record.artifacts[kind].length)) continue;
+			const lists = Object.fromEntries(ARTIFACT_KINDS.filter((kind) => merged[kind].length).map((kind) => [kind, merged[kind]]));
+			await edit(abs(record.file), (text) => setFrontmatter(text, lists));
+			changed = true;
+		}
+		if (changed) await writeWins();
+	}
+
+	async function winRecords(): Promise<WinRecord[]> {
+		const dir = abs(WINS_DIR);
+		const names = existsSync(dir) ? (await readdir(dir)).filter((name) => name.endsWith(".md")).sort() : [];
+		const records: WinRecord[] = [];
+		for (const name of names) {
+			const file = path.posix.join(WINS_DIR, name);
+			const record = parseWinFile(file, (await read(abs(file))) ?? "");
+			if (record) records.push(record);
+		}
+		return records;
+	}
+
+	/** Imports old-format entries, then rebuilds wins.md. */
+	async function writeWins(): Promise<void> {
+		await withLock(abs(WINS), async () => {
+			const legacy = legacyWins((await read(abs(WINS))) ?? "");
+			if (legacy.length) await mkdir(abs(WINS_DIR), { recursive: true });
+			for (const record of legacy) {
+				const note = record.task ? ((await read(abs(record.task))) ?? "") : "";
+				const title = /^# (.+)$/m.exec(note)?.[1];
+				const initiative = readFrontmatter(note).initiative || undefined;
+				const artifacts = artifactsOf([...urlsIn(note), ...record.evidence], rules());
+				await createOnce(abs(record.file), renderWinFile({ ...record, initiative, artifacts }, title));
+			}
+			const records = await winRecords();
+			if (records.length || existsSync(abs(WINS))) await save(abs(WINS), renderWinsIndex(records));
+		});
+	}
+
+	/** Has the side model read one run, then updates the task note from its reply; false when the task has no note. */
+	async function curate(binding: Binding, transcript: string, worker: string, ask: Ask): Promise<boolean> {
+		const file = abs(taskNotePath(binding.ref));
+		const note = await read(file);
+		if (!note) return false;
+		const wins = winsFor(await winRecords(), taskNotePath(binding.ref));
+		const candidates = candidateUrls(transcript, note);
+		const reply = await ask(CURATE_SYSTEM, curateInput(note, clip(transcript, MAX_TRANSCRIPT), candidates, wins));
+		const update = parseCuration(reply, candidates);
+		if (!update) throw new Error("curator reply was not JSON");
+		const now = new Date();
+		await edit(file, (text) => {
+			const current = readFrontmatter(text);
+			const fields: Record<string, string> = { updated: stamp(now) };
+			// A person confirms done through the close prompt.
+			if (current.status !== "done" && update.state === "done") {
+				if (!current.resolved) fields.resolved = stamp(now).slice(0, 10);
+			} else if (current.status !== "done" && update.state) {
+				fields.status = update.state;
+				if (current.resolved) fields.resolved = "";
+			}
+			if (update.initiative && !current.initiative) fields.initiative = update.initiative;
+			return setFrontmatter(applyCuration(text, update, now, worker), fields);
+		});
+		if (update.win) await recordWin(update.win, binding);
+		if (update.links.length) await refreshWins(taskNotePath(binding.ref));
+		await store.writeIndex();
+		return true;
+	}
+
+	return { recordWin, refreshWins, winRecords, writeWins, curate };
+}

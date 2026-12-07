@@ -22,12 +22,30 @@ topLevel: {
     {
       config,
       lib,
+      options,
       pkgs,
       ...
     }:
     let
       cfg = config.programs.ogham.claude;
       enabled = config.programs.ogham.enable && cfg.enable;
+      settingsFormat = pkgs.formats.json { };
+      # Wins must read the same from both harnesses, so what pi's curator is told holds here too.
+      shared =
+        lib.filterAttrs
+          (
+            name: _:
+            lib.elem name [
+              "curate"
+              "winGuidance"
+              "artifactRules"
+            ]
+          )
+          (
+            lib.optionalAttrs (
+              options.programs ? pi && options.programs.pi ? ogham
+            ) config.programs.pi.ogham.settings
+          );
       inherit (topLevel.inputs.self.packages.${pkgs.stdenv.hostPlatform.system}) claude-ogham;
       hook = [
         {
@@ -45,7 +63,17 @@ topLevel: {
         enable = lib.mkEnableOption "ogham tasks in Claude Code sessions";
 
         settings = lib.mkOption {
-          inherit (pkgs.formats.json { }) type;
+          inherit (settingsFormat) type;
+          default = { };
+          example = {
+            model = "sonnet";
+            winGuidance = "Tie each win to a team goal.";
+          };
+          description = "Contents of ~/.claude/ogham.json: model (a Claude Code model name for the curator), claude (its executable), curate, winGuidance, artifactRules. The last three default to programs.pi.ogham.settings.";
+        };
+
+        hookSettings = lib.mkOption {
+          inherit (settingsFormat) type;
           readOnly = true;
           default = lib.optionalAttrs enabled {
             hooks = lib.genAttrs [ "SessionStart" "UserPromptSubmit" "Stop" "SessionEnd" ] (_: hook);
@@ -59,9 +87,13 @@ topLevel: {
       };
 
       config = lib.mkIf enabled {
+        programs.ogham.claude.settings = lib.mapAttrs (_: lib.mkDefault) ({ model = "haiku"; } // shared);
         home.packages = [ claude-ogham ];
         # Claude Code only: pi has the ogham_task tool and /task.
-        home.file.".claude/skills/task/SKILL.md".source = ./ogham/SKILL.md;
+        home.file = {
+          ".claude/skills/task/SKILL.md".source = ./ogham/SKILL.md;
+          ".claude/ogham.json".source = settingsFormat.generate "claude-ogham.json" cfg.settings;
+        };
       };
     };
 }

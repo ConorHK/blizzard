@@ -55,6 +55,7 @@ import {
 	winFile,
 	winsFor,
 } from "./ogham/wins.ts";
+import { openCurator, withGuidance } from "./ogham/curator.ts";
 import { parseHits } from "./ogham/knowledge.ts";
 import { withLock } from "./ogham/lock.ts";
 import { appendLines, getSection, knownSections, parseNote, renderNote, setSection } from "./ogham/note.ts";
@@ -859,4 +860,66 @@ test("store seats a session on a task and brings it back", async () => {
 		rows.map((row) => [row.file, row.status, row.title]),
 		[["projects/blizzard/fix-sync/fix-sync.md", "active", "Fix sync"]],
 	);
+});
+
+test("locks wait and go stale by the times given", async () => {
+	let release = () => {};
+	const held = withLock("slow", () => new Promise<void>((resolve) => (release = resolve)));
+	await new Promise((resolve) => setTimeout(resolve, 20));
+	await assert.rejects(withLock("slow", async () => 1, { waitMs: 60 }), /lock busy for slow/);
+	assert.equal(await withLock("slow", async () => 2, { staleMs: 10 }), 2);
+	release();
+	await held;
+});
+
+test("curator writes the side model's reply to the note and records the win", async () => {
+	const store = openStore(mkdtempSync(path.join(tmpdir(), "ogham-vault-")));
+	const { rules } = compileRules({ tickets: ["^https://example\\.com/issues/[A-Z]+-\\d+"] });
+	const curator = openCurator(store, () => rules);
+	const binding = { ref, title: "Fix sync", role: "worker" as const };
+	const asked: string[][] = [];
+	const reply = (curation: object) => async (system: string, input: string) => {
+		asked.push([system, input]);
+		return JSON.stringify(curation);
+	};
+	const fields = () => readFrontmatter(readFileSync(store.abs(taskNotePath(ref)), "utf8"));
+	const curation = {
+		status: "Merged.",
+		next: [],
+		decisions: [],
+		findings: [],
+		links: [],
+		log: "merged",
+		state: "done",
+		initiative: "ACME-1: Reliability",
+		win: { title: "Sync fixed", summary: "No overlaps", impact: "Notes stay in sync", evidence: [] },
+	};
+
+	assert.equal(await curator.curate(binding, "[User]: hi", "01a15dd2", reply(curation)), false);
+	assert.equal(asked.length, 0);
+
+	await store.createTask(ref, { title: "Fix sync", link: "https://example.com/issues/ACME-42" }, now);
+	const run = "[User]: merge it, then see https://example.com/issues/ACME-43";
+	assert.equal(await curator.curate(binding, run, "01a15dd2", reply(curation)), true);
+	assert.match(asked[0][0], /^You keep a task note current/);
+	assert.match(asked[0][1], /<candidate_urls>\nhttps:\/\/example\.com\/issues\/ACME-43\n<\/candidate_urls>\n\n<transcript>\n\[User\]: merge it/);
+	// A person confirms done, so the model's "done" only marks the task resolved.
+	assert.deepEqual([fields().status, fields().initiative, /^\d{4}-\d\d-\d\d$/.test(fields().resolved)], ["active", "ACME-1: Reliability", true]);
+	const [win] = await curator.winRecords();
+	assert.deepEqual(
+		[win.title, win.task, win.initiative, win.artifacts.tickets],
+		["Sync fixed", "projects/blizzard/fix-sync/fix-sync.md", "ACME-1: Reliability", ["https://example.com/issues/ACME-42"]],
+	);
+	assert.match(readFileSync(store.abs("wins.md"), "utf8"), /Sync fixed/);
+	assert.match(readFileSync(store.abs("index.md"), "utf8"), /Fix sync/);
+
+	// A link a later run adds reaches the win's artifacts, and work in progress clears resolved.
+	const link = { url: "https://example.com/issues/ACME-43", label: "follow-up" };
+	await curator.curate(binding, run, "01a15dd2", reply({ ...curation, state: "active", win: null, links: [link] }));
+	assert.deepEqual((await curator.winRecords())[0].artifacts.tickets, ["https://example.com/issues/ACME-42", link.url]);
+	assert.deepEqual([fields().status, fields().resolved], ["active", ""]);
+
+	await assert.rejects(curator.curate(binding, run, "01a15dd2", async () => "nope"), /curator reply was not JSON/);
+	assert.equal(withGuidance("S"), "S");
+	assert.equal(withGuidance("S", "Tie wins to goals."), "S\n\nWin guidance from the user:\nTie wins to goals.");
 });

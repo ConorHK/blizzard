@@ -52,7 +52,7 @@
       ];
       worktreeHook = event: hook "${lib.getExe worktree} ${event}";
       # Only homes that import the ogham module have its option.
-      ogham = lib.optionalAttrs (options.programs ? ogham) config.programs.ogham.claude.settings;
+      ogham = lib.optionalAttrs (options.programs ? ogham) config.programs.ogham.claude.hookSettings;
       settings = {
         model = "claude-opus-5-5";
         effortLevel = "medium";

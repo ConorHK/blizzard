@@ -11,7 +11,7 @@ a copy off the host.
 | Repo module | [`ogham.nix`](../modules/home/core/ogham/ogham.nix) | `programs.ogham`: clone and sync timer |
 | CLI | [`ogham.sh`](../modules/home/core/ogham/ogham.sh) | `ogham init` and `ogham sync` |
 | Pi extension | [`ogham/`](../modules/home/core/cli/ai/pi/ogham/) | `programs.pi.ogham`: `ogham_task`, `/task`, curation, wins, search |
-| Claude Code hooks | [`ogham/`](../modules/home/core/cli/ai/claude/ogham/) | `programs.ogham.claude`: `/task`, worker notes, the pane link |
+| Claude Code hooks | [`ogham/`](../modules/home/core/cli/ai/claude/ogham/) | `programs.ogham.claude`: `/task`, worker notes, the pane link, curation, wins |
 
 A downstream flake imports `homeManager.ogham`, sets `remote`, and enables
 `programs.pi.ogham`, `programs.ogham.claude`, or both.
@@ -112,16 +112,18 @@ can reach it with `hc send`.
 ## Claude Code
 
 With `programs.ogham.claude.enable`, a Claude Code session binds to a task as
-a pi session does. Its hooks run `ogham-claude hook`, and the `task` skill
-runs `ogham-claude task`. Both write notes through
-[`store.ts`](../modules/home/core/cli/ai/pi/ogham/store.ts), as the pi
+a pi session does, and a side model curates its runs. Its hooks run
+`ogham-claude hook`, and the `task` skill runs `ogham-claude task`. They
+write notes and wins through
+[`store.ts`](../modules/home/core/cli/ai/pi/ogham/store.ts) and
+[`curator.ts`](../modules/home/core/cli/ai/pi/ogham/curator.ts), as the pi
 extension does, so pi and Claude sessions can work on one task.
 
 | Hook | Does |
 |---|---|
 | SessionStart | Restores the binding of a resumed session, or binds from `OGHAM_TASK`; gives the model the task note; warns when sync is stuck |
 | UserPromptSubmit | Marks the worker `working`; shows the note again when its sections changed |
-| Stop | Marks the worker `idle` |
+| Stop | Marks the worker `idle`; queues the run for curation |
 | SessionEnd | Marks the worker `closed`; clears the pane link |
 
 `/task <title>`, `/task <url>` and `/task join <project/slug>` bind the
@@ -141,23 +143,47 @@ start the task before other work.
 A print-mode run (`claude -p`) binds and writes its worker note, but never
 sets the pane link: it borrows the terminal of whatever started it.
 
-Curation, wins, the start picker, related notes and `/task done` run in pi
-only.
+The Stop hook returns at once. It records where the transcript ends and
+starts `ogham-claude curate` as a process of its own, which outlives the
+session. That process reads the transcript from the byte the last curation
+reached, or from the last thing the user typed when the session has none yet.
+It writes the run as pi's serializer does, without thinking, subagent turns,
+the `task` skill and `ogham-claude` calls, and applies the reply as the
+Curation section below describes. A run with nothing but that bookkeeping is
+skipped. One curator runs per session at a time; a later one waits, then
+takes every run that finished meanwhile. A failure shows at the next prompt
+and the run is not tried again.
 
-The module does not write `settings.json`. `programs.ogham.claude.settings`
+The side model is a Claude Code print run: `claude -p --model <model>` with
+the curator prompt as its system prompt, no tools, no session file, and
+project settings only, from `/`, so no user hook fires. It needs no key of
+its own. `programs.ogham.claude.settings` becomes `~/.claude/ogham.json`:
+`model` (default `haiku`; a model name Claude Code accepts, since an id it
+does not know falls back to its default model), `claude` (the executable),
+`curate`, `winGuidance` and `artifactRules`. The last three default to
+`programs.pi.ogham.settings`, so wins read the same from both harnesses.
+
+The model sees the note again only when someone else changed it. A session's
+own curation does not count: it knows its own run, and every copy of the
+note stays in its context.
+
+The start picker, related notes and `/task done` run in pi only.
+
+The module does not write `settings.json`. `programs.ogham.claude.hookSettings`
 holds the hooks and the permissions for the skill. The `claude` module merges
 them into its own; a downstream module that writes `settings.json` must do
 the same:
 
 ```nix
-ogham = config.programs.ogham.claude.settings or { };
+ogham = config.programs.ogham.claude.hookSettings or { };
 hooks = lib.zipAttrsWith (_: lib.concatLists) [ ownHooks (ogham.hooks or { }) ];
 ```
 
 ## Curation
 
 After each agent run, the extension sends the run's transcript and the task
-note to a side model, set by `programs.pi.ogham.settings.model`. The reply
+note to a side model, set by `programs.pi.ogham.settings.model` (in Claude
+Code, by `programs.ogham.claude.settings.model`). The reply
 is JSON. Status and Next are replaced each run, so a hand edit there lasts
 only if the curator keeps it (it keeps Next items that are still open).
 Decisions, Findings, Links (picked from URLs seen in the run) and Log only
