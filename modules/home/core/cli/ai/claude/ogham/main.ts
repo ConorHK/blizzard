@@ -1,16 +1,17 @@
-// Ogham in Claude Code: `hook` handles its hook events, `task` is what the task skill runs, `curate` is the side model's pass over a run.
+// Ogham in Claude Code: `hook` handles its hook events, `task` is what the task skill runs, `curate` and `source` are the hooks' background work.
 import { execFile, spawn, spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, open, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import * as path from "node:path";
 import { parseArgs, promisify } from "node:util";
-import { clip } from "../../pi/ogham/curate.ts";
+import { clip, taskChoices } from "../../pi/ogham/curate.ts";
 import { type Ask, openCurator, withGuidance } from "../../pi/ogham/curator.ts";
 import { labelValues, type TaskLabel } from "../../pi/ogham/label.ts";
 import { withLock } from "../../pi/ogham/lock.ts";
 import { knownSections, parseNote } from "../../pi/ogham/note.ts";
+import { parseSource, SOURCE_CACHE, sourceSlug, sourceTitle, untracked } from "../../pi/ogham/source.ts";
 import { type Binding, type BindRequest, openStore, SYNC_ERROR } from "../../pi/ogham/store.ts";
 import { findUrl, formatRef, linkSlug, newRef, projectFor, type Role, taskNotePath, workerId } from "../../pi/ogham/vault.ts";
 import { type ArtifactKind, compileRules } from "../../pi/ogham/wins.ts";
@@ -20,9 +21,15 @@ const MAX_CONTEXT = 8_000;
 const ASK_MS = 180_000;
 // Longer than one curation can take, so a live curator never loses its lock and the next run's curator waits its turn.
 const CURATE_LOCK = { staleMs: 240_000, waitMs: 240_000 };
+// Closing a task runs inside the model's Bash call, which Claude Code stops after two minutes.
+const DONE_WAIT_MS = 30_000;
+const DONE_ASK_MS = 80_000;
+const MAX_OFFERED = 5;
+const SOURCE_ERROR = `${SOURCE_CACHE}.error`;
 const USAGE = `usage: ogham-claude hook
-       ogham-claude task --session <id> [--title <title> [--link <url>] [--goal <goal>] [--project <name>] | --join <project/slug>] [--role worker|orchestrator]
-       ogham-claude curate --session <id>`;
+       ogham-claude task --session <id> [--title <title> [--link <url>] [--goal <goal>] [--project <name>] [--id <slug>] | --join <project/slug> | --done] [--role worker|orchestrator]
+       ogham-claude curate --session <id>
+       ogham-claude source`;
 
 interface Settings {
 	model?: string;
@@ -30,6 +37,8 @@ interface Settings {
 	winGuidance?: string;
 	artifactRules?: Partial<Record<ArtifactKind, string[]>>;
 	claude?: string;
+	askOnStart?: boolean;
+	taskSource?: { command?: string[]; label?: string; timeout?: number };
 }
 
 /** A finished run that waits for the curator. */
@@ -114,6 +123,10 @@ async function editState(session: string, change: (state: State) => void): Promi
 	return withLock(file, async () => {
 		const state = await loadState(session);
 		change(state);
+		if (Object.keys(state).length === 0) {
+			await rm(file, { force: true });
+			return state;
+		}
 		await mkdir(stateDir, { recursive: true });
 		await writeFile(`${file}.tmp`, JSON.stringify(state));
 		await rename(`${file}.tmp`, file);
@@ -190,6 +203,56 @@ async function bindRequested(session: Session, state: State, requested: string):
 	return known ? bind(session, state, { ...known, role: "worker" }) : titlePrompt(requested, session.id);
 }
 
+const sourceCommand = () => (settings.taskSource?.command?.length ? settings.taskSource.command : undefined);
+
+/** Open tasks, newest first, then source items with no task yet: a list for the user and the same list with commands for the model. */
+async function offerTasks(session: Session): Promise<HookReply> {
+	const rows = await store.taskRows();
+	let items: ReturnType<typeof parseSource> = [];
+	try {
+		items = sourceCommand() ? parseSource(readFileSync(SOURCE_CACHE, "utf8")) : [];
+	} catch {
+		// No list yet; the refresh below writes one for the next session.
+	}
+	const base = `ogham-claude task --session ${session.id}`;
+	const tasks = taskChoices(rows, MAX_OFFERED).map((task) => [task.label, `${base} --join ${task.ref}`]);
+	const assigned = untracked(items, rows)
+		.slice(0, MAX_OFFERED)
+		.map((item) => {
+			const place = item.url ? `--link ${quote(item.url)}` : `--id ${sourceSlug(item)}`;
+			return [`${sourceTitle(item)} (${settings.taskSource?.label ?? "assigned"})`, `${base} --title ${quote(sourceTitle(item))} ${place}`];
+		});
+	const choices = [...tasks, ...assigned];
+	if (!choices.length) return {};
+	return {
+		messages: [
+			"ogham: no task for this session. Type /task <number>, a title or a ticket URL.",
+			...choices.map(([name], index) => `${index + 1} ${name}`),
+		],
+		context: [
+			"This session has no ogham task. The user was shown this numbered list and can pick from it with /task <number>:",
+			...choices.map(([name, command], index) => `${index + 1}. ${name}: ${command}`),
+			"Unless the user's first message picks a task or says it needs none, ask once which task this session is for before other work, with these as the choices and none as the last.",
+		].join("\n"),
+	};
+}
+
+/** Runs the source command and keeps its list for the next session to show. */
+async function refreshSource(): Promise<void> {
+	const command = sourceCommand();
+	if (!command) return;
+	await mkdir(path.dirname(SOURCE_CACHE), { recursive: true });
+	try {
+		const timeout = (settings.taskSource?.timeout ?? 30) * 1000;
+		const { stdout } = await run(command[0], command.slice(1), { timeout, maxBuffer: 8 * 1024 * 1024 });
+		await store.save(SOURCE_CACHE, JSON.stringify(parseSource(stdout)));
+		await rm(SOURCE_ERROR, { force: true });
+	} catch (error) {
+		const failure = error as Error & { stderr?: string };
+		await writeFile(SOURCE_ERROR, failure.stderr?.trim().split("\n").at(-1) || failure.message);
+	}
+}
+
 /** The curator runs detached, so the next hook is the first chance to say it failed. */
 async function takeError(session: Session, state: State): Promise<string[]> {
 	if (!state.error) return [];
@@ -215,7 +278,15 @@ async function sessionStart(session: Session, state: State, source?: string): Pr
 	if (state.binding) messages.push(`ogham task: ${formatRef(state.binding.ref)}`);
 	// A session that binds nothing must not keep the last one's link.
 	else await label(undefined);
-	return { context, messages };
+	const fresh = source === "startup" || source === "clear";
+	if (!settings.askOnStart || !fresh || headless || state.binding || requested) return { context, messages };
+	if (sourceCommand()) {
+		const failure = await readFile(SOURCE_ERROR, "utf8").catch(() => "");
+		if (failure) messages.push(`ogham: task source failed: ${failure}`);
+		spawn(process.execPath, [process.argv[1], "source"], { detached: true, stdio: "ignore" }).unref();
+	}
+	const offer = await offerTasks(session);
+	return { context: offer.context, messages: [...messages, ...(offer.messages ?? [])] };
 }
 
 async function promptSubmit(session: Session, state: State): Promise<HookReply> {
@@ -268,13 +339,13 @@ async function hook(): Promise<void> {
 }
 
 /** One prompt to the side model: a Claude Code print run with no tools, no session file and no user hooks. */
-const ask: Ask = async (system, input) => {
+const asker = (timeout: number): Ask => async (system, input) => {
 	const args = ["-p", "--model", settings.model ?? "haiku", "--system-prompt", withGuidance(system, settings.winGuidance)];
 	args.push("--tools", "", "--no-session-persistence", "--setting-sources", "project", "--output-format", "json");
 	const env = { ...process.env };
 	// The run must not join the task or touch the terminal as if it were a session of its own.
 	for (const name of ["OGHAM_TASK", "OGHAM_PARENT", "HC_TERMINAL_ID", "HERDR_PANE_ID"]) delete env[name];
-	const options = { input, cwd: "/", env, encoding: "utf8" as const, timeout: ASK_MS, maxBuffer: 8 * 1024 * 1024 };
+	const options = { input, cwd: "/", env, encoding: "utf8" as const, timeout, maxBuffer: 8 * 1024 * 1024 };
 	const result = spawnSync(settings.claude ?? "claude", args, options);
 	if (result.error) throw new Error(`side model: ${result.error.message}`);
 	let reply: { result?: unknown; is_error?: boolean } = {};
@@ -329,7 +400,7 @@ async function curateSession(id: string): Promise<void> {
 				// The last message can reach the hook before it reaches the file.
 				const last = stop.last?.trim();
 				const transcript = last && !text.includes(last) ? `${text}\n\n[Assistant]: ${last}` : text;
-				if (work) await curator.curate(binding, transcript, workerId(id), ask);
+				if (work) await curator.curate(binding, transcript, workerId(id), asker(ASK_MS));
 			} catch (failure) {
 				error = (failure as Error).message;
 			}
@@ -346,6 +417,26 @@ async function curateSession(id: string): Promise<void> {
 	);
 }
 
+/** Closes the bound task: its knowledge goes to topic notes, and the session lets go of it. */
+async function finish(session: Session, state: State): Promise<string> {
+	const { binding } = state;
+	if (!binding) throw new Error("No ogham task bound.");
+	// Behind the curator's lock, so a run still being curated lands before the task closes.
+	return withLock(
+		`curate:${session.id}`,
+		async () => {
+			const text = await curator.close(binding, workerId(session.id), asker(DONE_ASK_MS));
+			await store.setWorker(binding.ref, session.id, "done", terminal);
+			await editState(session.id, (saved) => {
+				for (const key of ["binding", "digest", "curated", "stop"] as const) delete saved[key];
+			});
+			await label(undefined);
+			return text;
+		},
+		{ ...CURATE_LOCK, waitMs: DONE_WAIT_MS },
+	);
+}
+
 async function task(args: string[]): Promise<string> {
 	const { values } = parseArgs({
 		args,
@@ -355,7 +446,9 @@ async function task(args: string[]): Promise<string> {
 			link: { type: "string" },
 			goal: { type: "string" },
 			project: { type: "string" },
+			id: { type: "string" },
 			join: { type: "string" },
+			done: { type: "boolean" },
 			role: { type: "string", default: "worker" },
 		},
 	});
@@ -365,10 +458,12 @@ async function task(args: string[]): Promise<string> {
 	const role: Role = values.role;
 	const session = openSession(values.session, process.cwd());
 	const state = await loadState(session.id);
+	if (values.done) return finish(session, state);
 	if (values.join) return bind(session, state, { ...(await store.find(values.join)), role });
 	if (values.title) {
 		const { title, goal, link } = values;
-		return bind(session, state, { title, goal, link, role, ref: newRef({ title, link }, session.cwd, values.project) });
+		const ref = newRef({ title, link }, session.cwd, values.project, values.id);
+		return bind(session, state, { title, goal, link, role, ref });
 	}
 	return state.binding ? store.describe(state.binding) : "No ogham task bound.";
 }
@@ -385,6 +480,7 @@ async function main(): Promise<void> {
 		if (command === "hook") await hook();
 		else if (command === "task") console.log(await task(rest));
 		else if (command === "curate") await curate(rest);
+		else if (command === "source") await refreshSource();
 		else {
 			console.error(USAGE);
 			process.exitCode = 2;

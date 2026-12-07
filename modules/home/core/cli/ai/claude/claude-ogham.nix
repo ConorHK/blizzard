@@ -30,7 +30,7 @@ topLevel: {
       cfg = config.programs.ogham.claude;
       enabled = config.programs.ogham.enable && cfg.enable;
       settingsFormat = pkgs.formats.json { };
-      # Wins must read the same from both harnesses, so what pi's curator is told holds here too.
+      # Both harnesses write the same notes and wins, so what pi's ogham is told holds here too.
       shared =
         lib.filterAttrs
           (
@@ -39,6 +39,8 @@ topLevel: {
               "curate"
               "winGuidance"
               "artifactRules"
+              "askOnStart"
+              "taskSource"
             ]
           )
           (
@@ -69,7 +71,7 @@ topLevel: {
             model = "sonnet";
             winGuidance = "Tie each win to a team goal.";
           };
-          description = "Contents of ~/.claude/ogham.json: model (a Claude Code model name for the curator), claude (its executable), curate, winGuidance, artifactRules. The last three default to programs.pi.ogham.settings.";
+          description = "Contents of ~/.claude/ogham.json: model (a Claude Code model name for the side model), claude (its executable), curate, winGuidance, artifactRules, askOnStart, taskSource. All but the first two default to programs.pi.ogham.settings.";
         };
 
         hookSettings = lib.mkOption {

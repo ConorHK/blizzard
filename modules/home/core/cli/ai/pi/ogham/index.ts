@@ -1,7 +1,7 @@
 // Tracks tasks, knowledge and wins in ogham.
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, readdir } from "node:fs/promises";
+import { mkdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import * as path from "node:path";
 import { type Message, Type, uuidv7 } from "@earendil-works/pi-ai";
@@ -13,25 +13,14 @@ import {
 	getAgentDir,
 	serializeConversation,
 } from "@earendil-works/pi-coding-agent";
-import {
-	appendTopic,
-	clip,
-	PROMOTE_SYSTEM,
-	parsePromotion,
-	promoteInput,
-	relativeLink,
-	linkText,
-	taskChoices,
-	withoutBookkeeping,
-} from "./curate.ts";
-import { MAX_TRANSCRIPT, openCurator, WINS_DIR, withGuidance } from "./curator.ts";
+import { clip, taskChoices, withoutBookkeeping } from "./curate.ts";
+import { openCurator, withGuidance } from "./curator.ts";
 import { type Hit, reindex, search } from "./knowledge.ts";
 import { labeller, type TaskLabel } from "./label.ts";
-import { withLock } from "./lock.ts";
 import { appendLines, getSection, knownSections, parseNote, renderNote } from "./note.ts";
 import { type PickItem, pick } from "./picker.ts";
 import { MAX_OPTIONS, type RemoteForm, remoteForm } from "./remote.ts";
-import { parseSource, type SourceItem, sourceSlug, sourceTitle, untracked } from "./source.ts";
+import { parseSource, SOURCE_CACHE, type SourceItem, sourceSlug, sourceTitle, untracked } from "./source.ts";
 import { type Binding, type BindRequest, openStore, SYNC_ERROR, WINS } from "./store.ts";
 import {
 	findUrl,
@@ -42,7 +31,6 @@ import {
 	refFromNote,
 	type Role,
 	setFrontmatter,
-	slugify,
 	stamp,
 	type TaskRef,
 	taskDir,
@@ -63,7 +51,6 @@ import {
 	legacyWins,
 	parseMeasure,
 	type Win,
-	winsFor,
 } from "./wins.ts";
 
 const ENTRY = "ogham-task";
@@ -85,7 +72,6 @@ interface Settings {
 const NEW_TASK = "New ticket or title";
 const NO_TASK = "None";
 const CLOSE_IT = "Close it";
-const SOURCE_CACHE = path.join(homedir(), ".cache", "ogham", "source.json");
 
 const DESCRIPTION = `Bind this session to an ogham task, a markdown note in the user's notes repo.
 
@@ -197,45 +183,6 @@ export default function (pi: ExtensionAPI) {
 	async function curate(ctx: ExtensionContext, binding: Binding, transcript: string): Promise<void> {
 		const ran = await curator.curate(binding, transcript, workerId(session), (system, input) => ask(ctx, system, input));
 		if (ran) refreshIndex();
-	}
-
-	async function topicList(): Promise<string> {
-		const dir = abs("topics");
-		const lines: string[] = [];
-		for (const name of existsSync(dir) ? (await readdir(dir)).filter((n) => n.endsWith(".md")).sort() : []) {
-			const text = (await read(path.join(dir, name))) ?? "";
-			const summary = parseNote(text).head.split("\n").find((line) => line && !/^(#|---|[\w-]+: )/.test(line));
-			lines.push(`${name.slice(0, -3)}: ${/^# (.+)$/m.exec(text)?.[1] ?? name}${summary ? ` (${summary})` : ""}`);
-		}
-		return lines.join("\n");
-	}
-
-	async function promote(ctx: ExtensionContext, binding: Binding): Promise<string[]> {
-		const file = taskNotePath(binding.ref);
-		const note = (await read(abs(file))) ?? "";
-		const wins = winsFor(await winRecords(), file);
-		const reply = await ask(ctx, PROMOTE_SYSTEM, promoteInput(clip(note, MAX_TRANSCRIPT), await topicList(), wins));
-		const promotion = parsePromotion(reply);
-		if (!promotion) throw new Error("promotion reply was not JSON");
-		const now = new Date();
-		const names: string[] = [];
-		for (const topic of promotion.topics) {
-			const slug = slugify(topic.slug);
-			const topicFile = path.posix.join("topics", `${slug}.md`);
-			const link = `[${linkText(binding.title)}](${relativeLink(topicFile, file)})`;
-			await mkdir(abs("topics"), { recursive: true });
-			await withLock(abs(topicFile), async () => {
-				await save(abs(topicFile), appendTopic(await read(abs(topicFile)), topic, now, link));
-			});
-			names.push(slug);
-		}
-		if (promotion.win) await recordWin(promotion.win, binding);
-		if (names.length || promotion.win) {
-			const lines = names.length ? [`- ${stamp(now).replace("T", " ")} ${workerId(session)} topics: ${names.join(", ")}`] : [];
-			if (promotion.win) lines.push(`- ${stamp(now).replace("T", " ")} ${workerId(session)} win: ${promotion.win.title}`);
-			await edit(abs(file), (text) => renderNote(appendLines(parseNote(text), "Log", lines)));
-		}
-		return [...names.map((name) => `topics/${name}.md`), ...(promotion.win ? [WINS_DIR] : [])];
 	}
 
 	async function findRelated(binding: Binding): Promise<void> {
@@ -461,22 +408,10 @@ export default function (pi: ExtensionAPI) {
 		await edit(abs(item.file), (text) => renderNote(appendLines(parseNote(text), "Log", [line])));
 	}
 
-	/** Promotes knowledge and marks the task done. */
 	async function closeTask(ctx: ExtensionContext, binding: Binding): Promise<string> {
-		let promoted: string[] = [];
-		let failure = "";
-		try {
-			promoted = await promote(ctx, binding);
-		} catch (error) {
-			failure = ` Promotion failed: ${(error as Error).message}.`;
-		}
-		const now = stamp(new Date());
-		await edit(abs(taskNotePath(binding.ref)), (text) => setFrontmatter(text, { status: "done", closed: now, updated: now }));
-		await refreshWins(taskNotePath(binding.ref));
-		await writeIndex();
+		const text = await curator.close(binding, workerId(session), (system, input) => ask(ctx, system, input));
 		refreshIndex();
-		const moved = promoted.length ? ` Wrote ${promoted.join(", ")}.` : "";
-		return `Closed ${formatRef(binding.ref)}.${moved}${failure}`;
+		return text;
 	}
 
 	async function finish(ctx: ExtensionContext): Promise<string> {

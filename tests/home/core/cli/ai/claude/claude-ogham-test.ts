@@ -73,6 +73,9 @@ function world() {
 	];
 	writeFileSync(path.join(root, "bin", "claude"), `${fake.join("\n")}\n`, { mode: 0o755 });
 	const transcript = path.join(root, "transcript.jsonl");
+	const tickets = path.join(root, "tickets");
+	writeFileSync(path.join(root, "bin", "tickets"), `#!/bin/sh\ncat ${tickets}.json\n[ ! -f ${tickets}.err ] || { cat ${tickets}.err >&2; exit 1; }\n`, { mode: 0o755 });
+	const cache = path.join(root, "home/.cache/ogham/source.json");
 	const base = {
 		HOME: path.join(root, "home"),
 		PATH: `${path.join(root, "bin")}:${process.env.PATH}`,
@@ -125,7 +128,13 @@ function world() {
 	};
 	const context = (reply: { hookSpecificOutput?: { additionalContext?: string } } | undefined) =>
 		reply?.hookSpecificOutput?.additionalContext ?? "";
-	return { root, vault, repo, transcript, run, hookRaw, hook, task, start, read, worker, hc, context, reply, asked, ask, say, stop, state, configure };
+	/** What the tickets command prints, and what the last run of it left for new sessions. */
+	const assign = (items: object[], cached = true) => {
+		writeFileSync(`${tickets}.json`, JSON.stringify(items));
+		mkdirSync(path.dirname(cache), { recursive: true });
+		if (cached) writeFileSync(cache, JSON.stringify(items));
+	};
+	return { root, vault, repo, transcript, tickets, cache, run, hookRaw, hook, task, start, read, worker, hc, context, reply, asked, ask, say, stop, state, configure, assign };
 }
 
 test("a session with no task says nothing and clears the pane link", () => {
@@ -286,7 +295,8 @@ test("bad input fails with a reason", () => {
 	fails(["task", "--session", A, "--join", "repo/nope"], 1, /Unknown ogham task "repo\/nope"/);
 	fails(["task", "--session", A, "--role", "boss"], 1, /Unknown role "boss"/);
 	fails(["task", "--session", "../x", "--title", "x"], 1, /Bad session id/);
-	fails(["task", "--session", A, "--done"], 1, /--done/);
+	fails(["task", "--session", A, "--done"], 1, /No ogham task bound/);
+	fails(["task", "--session", A, "--nope"], 1, /--nope/);
 	fails(["nope"], 2, /usage: ogham-claude hook/);
 	assert.deepEqual(readdirSync(w.vault), []);
 });
@@ -468,4 +478,115 @@ test("settings pick the model, win guidance and artifact rules, or turn curation
 	assert.equal(w.asked(), 1);
 	assert.equal(w.state(A).stop, undefined);
 	assert.match(w.task(B, "--join", "repo/acme-42"), /acme-42\.md\. Edit it only when the user asks\.$/m);
+});
+
+test("done promotes the task's knowledge, closes it and lets the session go", () => {
+	const w = world();
+	w.start(A);
+	w.reply({
+		topics: [{ slug: "Sync Timer", title: "Sync timer", summary: "How ogham sync runs", entries: ["sync lives in ogham.sh"] }],
+		win: { title: "Sync shipped", summary: "The timer holds a lock", impact: "No overlapping syncs", evidence: [] },
+	});
+	assert.equal(w.task(A, "--done"), "Closed repo/acme-42. Wrote topics/sync-timer.md, wins.\n");
+	const { args, input } = w.ask(1);
+	assert.match(args[4], /^A task just closed/);
+	assert.match(input, /^<note>\n---\ntype: task\n[\s\S]*<topics>\nnone\n<\/topics>/);
+
+	const note = w.read(NOTE);
+	assert.match(note, /^status: done\nlink: .*\ncreated: \S+\nclosed: \S+\nupdated: \S+$/m);
+	assert.match(note, /## Log\n\n- \S+ \S+ aaaa1111 topics: sync-timer\n- \S+ \S+ aaaa1111 win: Sync shipped\n/);
+	assert.match(w.read("topics/sync-timer.md"), /# Sync timer\n\nHow ogham sync runs\n\n## \S+\n\n- sync lives in ogham\.sh \(\[ACME-42: Fix the sync\]\(\.\.\/projects\/repo\/acme-42\/acme-42\.md\)\)\n$/);
+	assert.equal(readdirSync(path.join(w.vault, "wins")).length, 1);
+	assert.match(w.read("index.md"), /## Done\n\n- \[ACME-42: Fix the sync\]/);
+	assert.equal(w.worker(A).status, "done");
+	assert.deepEqual(w.hc(), [LABELLED, CLEARED]);
+
+	// The session is free again: nothing to show, nothing to curate, no state left behind.
+	assert.equal(w.task(A), "No ogham task bound.\n");
+	assert.equal(existsSync(path.join(w.root, "home/.local/state/ogham/claude", `${A}.json`)), false);
+	w.say(user("One more thing"), assistant(text("Done.")));
+	w.stop(A, "Done.");
+	assert.equal(w.asked(), 1);
+
+	// A task still closes when the side model's reply is no use.
+	w.task(B, "--title", "Tidy the docs");
+	w.reply("I cannot do that.");
+	assert.equal(w.task(B, "--done"), "Closed repo/tidy-the-docs. Promotion failed: promotion reply was not JSON.\n");
+	assert.match(w.read("projects/repo/tidy-the-docs/tidy-the-docs.md"), /^status: done$/m);
+});
+
+test("a new session is offered open tasks and assigned tickets", () => {
+	const w = world();
+	const C = "cccc3333";
+	w.start(A);
+	w.task(B, "--title", "Tidy the docs", "--project", "Notes");
+	w.task("dddd4444", "--title", "Old and closed");
+	w.reply({ topics: [], win: null });
+	w.task("dddd4444", "--done");
+	const older = path.join(w.vault, "projects/notes/tidy-the-docs/tidy-the-docs.md");
+	writeFileSync(older, readFileSync(older, "utf8").replace(/^created: .*$/m, "created: 2020-01-01T00:00"));
+	const start = (env: Record<string, string> = {}, more: object = { source: "startup" }) => w.hook("SessionStart", C, more, env);
+
+	// Not asked for: nothing is offered.
+	assert.equal(start(), undefined);
+
+	w.configure({ askOnStart: true, taskSource: { command: ["tickets"], label: "mine" } });
+	w.assign([
+		{ id: "ACME-42", title: "Fix the sync", url: LINK },
+		{ id: "ACME-50", title: "It's new", url: "https://example.com/issues/ACME-50" },
+		{ id: "T9", title: "No link" },
+	]);
+	const offer = start();
+	assert.equal(
+		offer.systemMessage,
+		[
+			"ogham: no task for this session. Type /task <number>, a title or a ticket URL.",
+			"1 repo: ACME-42: Fix the sync",
+			"2 notes: Tidy the docs",
+			"3 ACME-50: It's new (mine)",
+			"4 T9: No link (mine)",
+		].join("\n"),
+	);
+	assert.equal(
+		w.context(offer),
+		[
+			"This session has no ogham task. The user was shown this numbered list and can pick from it with /task <number>:",
+			`1. repo: ACME-42: Fix the sync: ogham-claude task --session ${C} --join repo/acme-42`,
+			`2. notes: Tidy the docs: ogham-claude task --session ${C} --join notes/tidy-the-docs`,
+			`3. ACME-50: It's new (mine): ogham-claude task --session ${C} --title 'ACME-50: It'\\''s new' --link 'https://example.com/issues/ACME-50'`,
+			`4. T9: No link (mine): ogham-claude task --session ${C} --title 'T9: No link' --id t9`,
+			"Unless the user's first message picks a task or says it needs none, ask once which task this session is for before other work, with these as the choices and none as the last.",
+		].join("\n"),
+	);
+	assert.equal(start({}, { source: "clear" }).systemMessage, offer.systemMessage);
+
+	// Resumed, print-mode and worker sessions are never asked; neither is one that already has its task.
+	assert.equal(start({}, { source: "resume" }), undefined);
+	assert.equal(start({ CLAUDE_CODE_ENTRYPOINT: "sdk-cli" }), undefined);
+	assert.equal(start({ OGHAM_TASK: "repo/acme-42" }).systemMessage, "ogham task: repo/acme-42");
+	assert.equal(w.hook("SessionStart", A, { source: "startup" }).systemMessage, "ogham task: repo/acme-42");
+
+	// The picked item with no URL takes its slug from its id, so the list knows it as tracked.
+	assert.match(w.task("eeee5555", "--title", "T9: No link", "--id", "t9"), /\(repo\/t9\) as worker/);
+	const next = w.hook("SessionStart", "ffff6666", { source: "startup" }).systemMessage;
+	assert.match(next, /^\d repo: T9: No link$/m);
+	assert.doesNotMatch(next, /T9: No link \(mine\)/);
+});
+
+test("the ticket list is refreshed for the next session, and a failure is reported", () => {
+	const w = world();
+	w.configure({ askOnStart: true, taskSource: { command: ["tickets"] } });
+	w.assign([{ id: "ACME-50", title: "New thing" }], false);
+	assert.equal(w.run(["source"]).status, 0);
+	assert.deepEqual(JSON.parse(readFileSync(w.cache, "utf8")), [{ id: "ACME-50", title: "New thing" }]);
+	assert.equal(w.hook("SessionStart", A, { source: "startup" }).systemMessage.split("\n")[1], "1 ACME-50: New thing (assigned)");
+
+	writeFileSync(`${w.tickets}.err`, "warming up\nboom");
+	assert.equal(w.run(["source"]).status, 0);
+	const lines = w.hook("SessionStart", A, { source: "startup" }).systemMessage.split("\n");
+	assert.deepEqual(lines.slice(0, 3), [
+		"ogham: task source failed: boom",
+		"ogham: no task for this session. Type /task <number>, a title or a ticket URL.",
+		"1 ACME-50: New thing (assigned)",
+	]);
 });

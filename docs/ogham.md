@@ -11,7 +11,7 @@ a copy off the host.
 | Repo module | [`ogham.nix`](../modules/home/core/ogham/ogham.nix) | `programs.ogham`: clone and sync timer |
 | CLI | [`ogham.sh`](../modules/home/core/ogham/ogham.sh) | `ogham init` and `ogham sync` |
 | Pi extension | [`ogham/`](../modules/home/core/cli/ai/pi/ogham/) | `programs.pi.ogham`: `ogham_task`, `/task`, curation, wins, search |
-| Claude Code hooks | [`ogham/`](../modules/home/core/cli/ai/claude/ogham/) | `programs.ogham.claude`: `/task`, worker notes, the pane link, curation, wins |
+| Claude Code hooks | [`ogham/`](../modules/home/core/cli/ai/claude/ogham/) | `programs.ogham.claude`: `/task`, the start list, worker notes, the pane link, curation, wins |
 
 A downstream flake imports `homeManager.ogham`, sets `remote`, and enables
 `programs.pi.ogham`, `programs.ogham.claude`, or both.
@@ -121,15 +121,30 @@ extension does, so pi and Claude sessions can work on one task.
 
 | Hook | Does |
 |---|---|
-| SessionStart | Restores the binding of a resumed session, or binds from `OGHAM_TASK`; gives the model the task note; warns when sync is stuck |
+| SessionStart | Restores the binding of a resumed session, or binds from `OGHAM_TASK`, or offers tasks to pick; gives the model the task note; warns when sync is stuck |
 | UserPromptSubmit | Marks the worker `working`; shows the note again when its sections changed |
 | Stop | Marks the worker `idle`; queues the run for curation |
 | SessionEnd | Marks the worker `closed`; clears the pane link |
 
 `/task <title>`, `/task <url>` and `/task join <project/slug>` bind the
-session, and `/task` alone lists the workers. The model also runs the skill
-when the user names a task. The skill gets the session id from Claude Code and
-passes it as `--session`.
+session, `/task` alone lists the workers, and `/task done` closes the task as
+in pi: topics, win, then `done`. The model also runs the skill when the user
+names a task or says it is done. The skill gets the session id from Claude
+Code and passes it as `--session`. Closing runs inside the model's Bash call,
+so it waits at most 30 seconds for a curation in flight and 80 for the side
+model, and closes the task even when the promotion fails.
+
+A hook cannot open a picker. With `askOnStart`, a new interactive session
+with no task gets a numbered list instead: up to 5 open tasks, newest first,
+then up to 5 `taskSource` items with no task yet. The model gets the list
+with the command for each line, and is told to ask once which task the
+session is for, unless the first message already settles it; it asks through
+Claude Code's question dialog. The user also sees the list as the hook's
+message, which Claude Code prints with the first turn, and can pick with
+`/task <number>`. The list of source items comes from the cache; each such
+start reruns `taskSource` in the background for the next session, and a
+failed run shows there. Resumed, print-mode and `OGHAM_TASK` sessions get no
+list.
 
 Claude Code has no place for extension data in a session, so the binding
 lives in `~/.local/state/ogham/claude/<session>.json`. A resumed session keeps
@@ -160,14 +175,15 @@ project settings only, from `/`, so no user hook fires. It needs no key of
 its own. `programs.ogham.claude.settings` becomes `~/.claude/ogham.json`:
 `model` (default `haiku`; a model name Claude Code accepts, since an id it
 does not know falls back to its default model), `claude` (the executable),
-`curate`, `winGuidance` and `artifactRules`. The last three default to
-`programs.pi.ogham.settings`, so wins read the same from both harnesses.
+`curate`, `winGuidance`, `artifactRules`, `askOnStart` and `taskSource`. All
+but the first two default to `programs.pi.ogham.settings`, key by key, so one
+setting serves both harnesses.
 
 The model sees the note again only when someone else changed it. A session's
 own curation does not count: it knows its own run, and every copy of the
 note stays in its context.
 
-The start picker, related notes and `/task done` run in pi only.
+Follow-ups (impact and close prompts) and related notes run in pi only.
 
 The module does not write `settings.json`. `programs.ogham.claude.hookSettings`
 holds the hooks and the permissions for the skill. The `claude` module merges

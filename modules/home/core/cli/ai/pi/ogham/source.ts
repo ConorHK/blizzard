@@ -1,4 +1,6 @@
 // Tasks from an outside list, such as tickets assigned to the user.
+import { homedir } from "node:os";
+import * as path from "node:path";
 import type { TaskRow } from "./curate.ts";
 import { linkSlug, refFromNote, slugify } from "./vault.ts";
 
@@ -10,6 +12,8 @@ export interface SourceItem {
 	status?: string;
 }
 
+/** The last good list, kept so a new session can show it at once. */
+export const SOURCE_CACHE = path.join(homedir(), ".cache", "ogham", "source.json");
 const MAX_ITEMS = 300;
 const oneLine = (value: string) => value.replace(/\s+/g, " ").trim();
 

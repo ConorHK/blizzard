@@ -1,11 +1,25 @@
-// Wins on disk, and the side model's update of a task note after a run; shared by every agent harness.
+// Wins on disk, and what the side model writes: a task note after a run, topic notes when a task closes. Shared by every agent harness.
 import { existsSync } from "node:fs";
 import { mkdir, readdir } from "node:fs/promises";
 import * as path from "node:path";
-import { applyCuration, CURATE_SYSTEM, candidateUrls, clip, curateInput, parseCuration } from "./curate.ts";
+import {
+	appendTopic,
+	applyCuration,
+	CURATE_SYSTEM,
+	candidateUrls,
+	clip,
+	curateInput,
+	linkText,
+	PROMOTE_SYSTEM,
+	parseCuration,
+	parsePromotion,
+	promoteInput,
+	relativeLink,
+} from "./curate.ts";
 import { withLock } from "./lock.ts";
+import { appendLines, parseNote, renderNote } from "./note.ts";
 import { type Binding, type Store, WINS } from "./store.ts";
-import { readFrontmatter, setFrontmatter, stamp, taskNotePath } from "./vault.ts";
+import { formatRef, readFrontmatter, setFrontmatter, slugify, stamp, taskNotePath } from "./vault.ts";
 import {
 	ARTIFACT_KINDS,
 	type ArtifactRules,
@@ -22,8 +36,8 @@ import {
 	winsFor,
 } from "./wins.ts";
 
-export const WINS_DIR = "wins";
-export const MAX_TRANSCRIPT = 60_000;
+const WINS_DIR = "wins";
+const MAX_TRANSCRIPT = 60_000;
 
 /** Sends one prompt to the side model and returns its reply. */
 export type Ask = (system: string, input: string) => Promise<string>;
@@ -126,5 +140,62 @@ export function openCurator(store: Store, rules: () => ArtifactRules) {
 		return true;
 	}
 
-	return { recordWin, refreshWins, winRecords, writeWins, curate };
+	async function topicList(): Promise<string> {
+		const dir = abs("topics");
+		const lines: string[] = [];
+		for (const name of existsSync(dir) ? (await readdir(dir)).filter((n) => n.endsWith(".md")).sort() : []) {
+			const text = (await read(path.join(dir, name))) ?? "";
+			const summary = parseNote(text).head.split("\n").find((line) => line && !/^(#|---|[\w-]+: )/.test(line));
+			lines.push(`${name.slice(0, -3)}: ${/^# (.+)$/m.exec(text)?.[1] ?? name}${summary ? ` (${summary})` : ""}`);
+		}
+		return lines.join("\n");
+	}
+
+	/** Moves the task's durable knowledge into topic notes and records its win; returns what it wrote. */
+	async function promote(binding: Binding, worker: string, ask: Ask): Promise<string[]> {
+		const file = taskNotePath(binding.ref);
+		const note = (await read(abs(file))) ?? "";
+		const wins = winsFor(await winRecords(), file);
+		const reply = await ask(PROMOTE_SYSTEM, promoteInput(clip(note, MAX_TRANSCRIPT), await topicList(), wins));
+		const promotion = parsePromotion(reply);
+		if (!promotion) throw new Error("promotion reply was not JSON");
+		const now = new Date();
+		const names: string[] = [];
+		for (const topic of promotion.topics) {
+			const slug = slugify(topic.slug);
+			const topicFile = path.posix.join("topics", `${slug}.md`);
+			const link = `[${linkText(binding.title)}](${relativeLink(topicFile, file)})`;
+			await mkdir(abs("topics"), { recursive: true });
+			await withLock(abs(topicFile), async () => {
+				await save(abs(topicFile), appendTopic(await read(abs(topicFile)), topic, now, link));
+			});
+			names.push(slug);
+		}
+		if (promotion.win) await recordWin(promotion.win, binding);
+		if (names.length || promotion.win) {
+			const lines = names.length ? [`- ${stamp(now).replace("T", " ")} ${worker} topics: ${names.join(", ")}`] : [];
+			if (promotion.win) lines.push(`- ${stamp(now).replace("T", " ")} ${worker} win: ${promotion.win.title}`);
+			await edit(abs(file), (text) => renderNote(appendLines(parseNote(text), "Log", lines)));
+		}
+		return [...names.map((name) => `topics/${name}.md`), ...(promotion.win ? [WINS_DIR] : [])];
+	}
+
+	/** Promotes knowledge and marks the task done; a failed promotion still closes it. */
+	async function close(binding: Binding, worker: string, ask: Ask): Promise<string> {
+		let promoted: string[] = [];
+		let failure = "";
+		try {
+			promoted = await promote(binding, worker, ask);
+		} catch (error) {
+			failure = ` Promotion failed: ${(error as Error).message}.`;
+		}
+		const now = stamp(new Date());
+		await edit(abs(taskNotePath(binding.ref)), (text) => setFrontmatter(text, { status: "done", closed: now, updated: now }));
+		await refreshWins(taskNotePath(binding.ref));
+		await store.writeIndex();
+		const moved = promoted.length ? ` Wrote ${promoted.join(", ")}.` : "";
+		return `Closed ${formatRef(binding.ref)}.${moved}${failure}`;
+	}
+
+	return { recordWin, refreshWins, winRecords, writeWins, curate, close };
 }

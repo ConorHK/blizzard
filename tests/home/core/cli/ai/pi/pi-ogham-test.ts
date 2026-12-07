@@ -923,3 +923,35 @@ test("curator writes the side model's reply to the note and records the win", as
 	assert.equal(withGuidance("S"), "S");
 	assert.equal(withGuidance("S", "Tie wins to goals."), "S\n\nWin guidance from the user:\nTie wins to goals.");
 });
+
+test("curator closes a task: knowledge to topics, a win, then done", async () => {
+	const store = openStore(mkdtempSync(path.join(tmpdir(), "ogham-vault-")));
+	const curator = openCurator(store, () => compileRules().rules);
+	const binding = { ref, title: "Fix sync", role: "worker" as const };
+	await store.createTask(ref, { title: "Fix sync" }, now);
+	const asked: string[][] = [];
+	const reply = (text: string) => async (system: string, input: string) => {
+		asked.push([system, input]);
+		return text;
+	};
+	const promotion = {
+		topics: [{ slug: "Sync Timer", title: "Sync timer", summary: "How sync runs", entries: ["sync lives in ogham.sh"] }],
+		win: { title: "Sync shipped", summary: "The timer holds a lock", impact: "No overlapping syncs", evidence: [] },
+	};
+	assert.equal(await curator.close(binding, "01a15dd2", reply(JSON.stringify(promotion))), "Closed blizzard/fix-sync. Wrote topics/sync-timer.md, wins.");
+	assert.match(asked[0][0], /^A task just closed/);
+	assert.match(asked[0][1], /<topics>\nnone\n<\/topics>/);
+	const note = readFileSync(store.abs(taskNotePath(ref)), "utf8");
+	assert.deepEqual([readFrontmatter(note).status, /^\d{4}-\d\d-\d\dT/.test(readFrontmatter(note).closed)], ["done", true]);
+	assert.match(note, /## Log\n\n- \S+ \S+ 01a15dd2 topics: sync-timer\n- \S+ \S+ 01a15dd2 win: Sync shipped\n/);
+	assert.match(readFileSync(store.abs("topics/sync-timer.md"), "utf8"), /^- sync lives in ogham\.sh \(\[Fix sync\]\(\.\.\/projects\/blizzard\/fix-sync\/fix-sync\.md\)\)$/m);
+	assert.equal((await curator.winRecords())[0].title, "Sync shipped");
+	assert.match(readFileSync(store.abs("index.md"), "utf8"), /## Done\n\n- \[Fix sync\]/);
+
+	// The next close sees the topic, and a reply that is no use still closes the task.
+	const other = { ref: { project: "blizzard", slug: "tidy-docs" }, title: "Tidy docs", role: "worker" as const };
+	await store.createTask(other.ref, { title: "Tidy docs" }, now);
+	assert.equal(await curator.close(other, "01a15dd2", reply("nope")), "Closed blizzard/tidy-docs. Promotion failed: promotion reply was not JSON.");
+	assert.match(asked[1][1], /<topics>\nsync-timer: Sync timer \(How sync runs\)\n<\/topics>/);
+	assert.equal(readFrontmatter(readFileSync(store.abs(taskNotePath(other.ref)), "utf8")).status, "done");
+});
