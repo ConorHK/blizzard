@@ -178,6 +178,12 @@ export function linkSlug(url: string): string | undefined {
 	return number === -1 ? undefined : slugify(segments.slice(Math.max(0, number - 2), number + 1).join("-"));
 }
 
+/** A new task's ref: `id` if given, else the link's ticket ID, else the title. */
+export function newRef(task: NewTask, cwd: string, project?: string, id?: string): TaskRef {
+	const slug = id || (task.link && linkSlug(task.link)) || slugify(task.title);
+	return { project: project ? projectName(project) : projectFor(cwd), slug };
+}
+
 export const TITLE_PROMPT_START = "Start an ogham task for ";
 
 export function titlePrompt(url: string): string {

@@ -30,6 +30,15 @@ export function getSection(note: Note, name: string): string {
 	return note.sections.find((section) => section.name === name)?.body ?? "";
 }
 
+/** The sections an agent reads before it works on the task. */
+export function knownSections(note: Note): string {
+	return ["Goal", "Status", "Next", "Decisions", "Findings"]
+		.map((name) => [name, getSection(note, name)])
+		.filter(([, body]) => body)
+		.map(([name, body]) => `## ${name}\n${body}`)
+		.join("\n\n");
+}
+
 /** Inserts missing sections in TASK_ORDER. */
 export function setSection(note: Note, name: string, body: string): Note {
 	const sections = note.sections.map((section) => (section.name === name ? { name, body } : section));

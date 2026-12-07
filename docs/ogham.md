@@ -11,9 +11,10 @@ a copy off the host.
 | Repo module | [`ogham.nix`](../modules/home/core/ogham/ogham.nix) | `programs.ogham`: clone and sync timer |
 | CLI | [`ogham.sh`](../modules/home/core/ogham/ogham.sh) | `ogham init` and `ogham sync` |
 | Pi extension | [`ogham/`](../modules/home/core/cli/ai/pi/ogham/) | `programs.pi.ogham`: `ogham_task`, `/task`, curation, wins, search |
+| Claude Code hooks | [`ogham/`](../modules/home/core/cli/ai/claude/ogham/) | `programs.ogham.claude`: `/task`, worker notes, the pane link |
 
 A downstream flake imports `homeManager.ogham`, sets `remote`, and enables
-`programs.pi.ogham`.
+`programs.pi.ogham`, `programs.ogham.claude`, or both.
 
 ## Sync
 
@@ -107,6 +108,51 @@ An orchestrator session starts workers in herdr panes with
 `OGHAM_TASK=<repo>/<slug>` and `OGHAM_PARENT=<hc terminal id>`. Each worker
 joins on startup and records its pane and hc terminal id, so the orchestrator
 can reach it with `hc send`.
+
+## Claude Code
+
+With `programs.ogham.claude.enable`, a Claude Code session binds to a task as
+a pi session does. Its hooks run `ogham-claude hook`, and the `task` skill
+runs `ogham-claude task`. Both write notes through
+[`store.ts`](../modules/home/core/cli/ai/pi/ogham/store.ts), as the pi
+extension does, so pi and Claude sessions can work on one task.
+
+| Hook | Does |
+|---|---|
+| SessionStart | Restores the binding of a resumed session, or binds from `OGHAM_TASK`; gives the model the task note; warns when sync is stuck |
+| UserPromptSubmit | Marks the worker `working`; shows the note again when its sections changed |
+| Stop | Marks the worker `idle` |
+| SessionEnd | Marks the worker `closed`; clears the pane link |
+
+`/task <title>`, `/task <url>` and `/task join <project/slug>` bind the
+session, and `/task` alone lists the workers. The model also runs the skill
+when the user names a task. The skill gets the session id from Claude Code and
+passes it as `--session`.
+
+Claude Code has no place for extension data in a session, so the binding
+lives in `~/.local/state/ogham/claude/<session>.json`. A resumed session keeps
+its id and finds its binding there. The path ignores `XDG_STATE_HOME`: hooks
+and the Bash tool can see different values of it.
+
+A hook cannot read a ticket. So `OGHAM_TASK` with a ticket URL joins the task
+when its note exists, and otherwise tells the model to look up the title and
+start the task before other work.
+
+A print-mode run (`claude -p`) binds and writes its worker note, but never
+sets the pane link: it borrows the terminal of whatever started it.
+
+Curation, wins, the start picker, related notes and `/task done` run in pi
+only.
+
+The module does not write `settings.json`. `programs.ogham.claude.settings`
+holds the hooks and the permissions for the skill. The `claude` module merges
+them into its own; a downstream module that writes `settings.json` must do
+the same:
+
+```nix
+ogham = config.programs.ogham.claude.settings or { };
+hooks = lib.zipAttrsWith (_: lib.concatLists) [ ownHooks (ogham.hooks or { }) ];
+```
 
 ## Curation
 

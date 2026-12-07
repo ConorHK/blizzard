@@ -1,7 +1,7 @@
 // Tracks tasks, knowledge and wins in ogham.
 import { execFile } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";
-import { mkdir, readdir, readFile, rename, writeFile } from "node:fs/promises";
+import { mkdir, readdir } from "node:fs/promises";
 import { homedir } from "node:os";
 import * as path from "node:path";
 import { type Message, Type, uuidv7 } from "@earendil-works/pi-ai";
@@ -20,14 +20,11 @@ import {
 	candidateUrls,
 	clip,
 	curateInput,
-	firstOpen,
 	PROMOTE_SYSTEM,
 	parseCuration,
 	parsePromotion,
 	promoteInput,
 	relativeLink,
-	renderIndex,
-	type TaskRow,
 	linkText,
 	taskChoices,
 	withoutBookkeeping,
@@ -35,22 +32,18 @@ import {
 import { type Hit, reindex, search } from "./knowledge.ts";
 import { labeller, type TaskLabel } from "./label.ts";
 import { withLock } from "./lock.ts";
-import { appendLines, getSection, parseNote, renderNote } from "./note.ts";
+import { appendLines, getSection, knownSections, parseNote, renderNote } from "./note.ts";
 import { type PickItem, pick } from "./picker.ts";
 import { MAX_OPTIONS, type RemoteForm, remoteForm } from "./remote.ts";
 import { parseSource, type SourceItem, sourceSlug, sourceTitle, untracked } from "./source.ts";
+import { type Binding, type BindRequest, openStore, SYNC_ERROR, WINS } from "./store.ts";
 import {
 	findUrl,
 	formatRef,
-	linkSlug,
 	type NewTask,
-	parseRef,
-	projectFor,
-	projectName,
+	newRef,
 	readFrontmatter,
 	refFromNote,
-	renderTask,
-	renderWorker,
 	type Role,
 	setFrontmatter,
 	slugify,
@@ -60,9 +53,6 @@ import {
 	taskNotePath,
 	titlePrompt,
 	workerId,
-	workerLine,
-	workerNotePath,
-	workerSummary,
 } from "./vault.ts";
 import {
 	addDays,
@@ -92,25 +82,10 @@ import {
 const ENTRY = "ogham-task";
 // Other extensions, such as herdr-name, hear which task the session works on.
 const TASK_EVENT = "ogham:task";
-const WINS = "wins.md";
 const WINS_DIR = "wins";
-const INDEX = "index.md";
-const SYNC_ERROR = ".git/ogham-sync-error";
 const MAX_TRANSCRIPT = 60_000;
 const MAX_CONTEXT = 8_000;
 const MAX_FOLLOW_UPS = 3;
-
-interface Binding {
-	ref: TaskRef;
-	title: string;
-	role: Role;
-}
-
-interface BindRequest extends Binding {
-	goal?: string;
-	link?: string;
-	parent?: string;
-}
 
 interface Settings {
 	model?: string;
@@ -166,43 +141,11 @@ export default function (pi: ExtensionAPI) {
 	let indexing: Promise<void> | undefined;
 	let indexDirty = false;
 
-	const abs = (relative: string) => path.join(vault, relative);
-	const workerFile = () => (bound ? abs(workerNotePath(bound.ref, session)) : undefined);
-
-	async function read(file: string): Promise<string | undefined> {
-		return readFile(file, "utf8").catch(() => undefined);
-	}
-
-	/** Temp file plus rename; sync never sees halves. */
-	async function save(file: string, text: string): Promise<void> {
-		const temp = `${file}.${process.pid}.tmp`;
-		await writeFile(temp, text);
-		await rename(temp, file);
-	}
-
-	/** Rereads under the lock, so slow callers never clobber. */
-	async function edit(file: string, change: (text: string) => string): Promise<void> {
-		await withLock(file, async () => save(file, change(await readFile(file, "utf8"))));
-	}
-
-	async function createOnce(file: string, text: string): Promise<boolean> {
-		await mkdir(path.dirname(file), { recursive: true });
-		try {
-			await writeFile(file, text, { flag: "wx" });
-			return true;
-		} catch (error) {
-			if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
-			return false;
-		}
-	}
+	const store = openStore(vault);
+	const { abs, read, save, edit, createOnce, taskRows, writeIndex } = store;
 
 	async function updateWorker(status: string): Promise<void> {
-		const file = workerFile();
-		if (!file || !existsSync(file)) return;
-		const updates: Record<string, string> = { status, updated: stamp(new Date()) };
-		const terminal = process.env.HC_TERMINAL_ID;
-		if (terminal) updates.terminal = terminal;
-		await edit(file, (text) => setFrontmatter(text, updates));
+		if (bound) await store.setWorker(bound.ref, session, status, process.env.HC_TERMINAL_ID);
 	}
 
 	/** Coalesces bursts of writes into one run. */
@@ -220,39 +163,6 @@ export default function (pi: ExtensionAPI) {
 					refreshIndex();
 				}
 			});
-	}
-
-	async function taskRows(): Promise<TaskRow[]> {
-		const projects = abs("projects");
-		const rows: TaskRow[] = [];
-		for (const project of existsSync(projects) ? await readdir(projects) : []) {
-			for (const slug of await readdir(path.join(projects, project)).catch(() => [] as string[])) {
-				const file = path.posix.join("projects", project, slug, `${slug}.md`);
-				const text = await read(abs(file));
-				if (!text) continue;
-				const fields = readFrontmatter(text);
-				const value = (key: string) => fields[key] || undefined;
-				rows.push({
-					project,
-					file,
-					title: /^# (.+)$/m.exec(text)?.[1] ?? slug,
-					status: fields.status ?? "active",
-					updated: fields.updated ?? fields.created ?? "",
-					next: firstOpen(text),
-					closed: value("closed"),
-					resolved: value("resolved"),
-					initiative: value("initiative"),
-					closeAfter: value("close_after"),
-					impactAfter: value("impact_after"),
-				});
-			}
-		}
-		return rows;
-	}
-
-	async function writeIndex(): Promise<void> {
-		const rows = await taskRows();
-		await withLock(abs(INDEX), () => save(abs(INDEX), renderIndex(rows, existsSync(abs(WINS)))));
 	}
 
 	function showStatus(ctx: ExtensionContext, extra?: string): void {
@@ -455,54 +365,37 @@ export default function (pi: ExtensionAPI) {
 		if (!existsSync(vault)) throw new Error(`No ogham vault at ${vault}.`);
 		const now = new Date();
 		const { ref } = request;
-		const note = abs(taskNotePath(ref));
-		const created = await createOnce(note, renderTask(ref, request, now));
+		const created = await store.createTask(ref, request, now);
 
 		if (bound && formatRef(bound.ref) !== formatRef(ref)) await updateWorker("moved");
 		bound = { ref, title: request.title, role: request.role };
 		announce(ref);
 
-		const file = abs(workerNotePath(ref, session));
-		const pane = process.env.HERDR_PANE_ID;
-		const worker = renderWorker({
-			ref,
-			role: request.role,
+		const seat = {
 			session,
 			name: ctx.sessionManager.getSessionName(),
 			terminal: process.env.HC_TERMINAL_ID,
-			pane,
-			parent: request.parent,
+			pane: process.env.HERDR_PANE_ID,
 			cwd: ctx.cwd,
 			model: ctx.model?.id,
-			now,
-		});
-		if (await createOnce(file, worker)) {
-			const line = workerLine({ session, role: request.role, pane });
-			await edit(note, (text) => renderNote(appendLines(parseNote(text), "Workers", [line])));
-		} else {
-			await edit(file, (text) => setFrontmatter(text, { role: request.role, status: "idle", updated: stamp(now) }));
-		}
+		};
+		await store.seat(request, seat, now);
 		if (created) await writeIndex();
 		showStatus(ctx);
 		void findRelated(bound);
-		void labelLink(ctx, { link: request.link ?? readFrontmatter((await read(note)) ?? "").link, title: request.title });
-		return `Bound to ${note} as ${request.role}.`;
+		void labelLink(ctx, { link: request.link ?? (await store.taskLink(ref)), title: request.title });
+		return `Bound to ${abs(taskNotePath(ref))} as ${request.role}.`;
 	}
 
 	async function join(ctx: ExtensionContext, text: string, role: Role, parent?: string): Promise<string> {
-		const ref = parseRef(text);
-		const note = ref ? abs(taskNotePath(ref)) : undefined;
-		if (!ref || !note || !existsSync(note)) throw new Error(`Unknown ogham task "${text}".`);
-		const heading = /^# (.+)$/m.exec(await readFile(note, "utf8"));
-		const title = heading?.[1] ?? ref.slug;
+		const { ref, title } = await store.find(text);
 		const result = await bind(ctx, { ref, title, role, parent });
 		pi.appendEntry<Binding>(ENTRY, { ref, title, role });
 		return result;
 	}
 
 	async function start(ctx: ExtensionContext, role: Role, task: NewTask, project?: string, id?: string): Promise<string> {
-		const slug = id || (task.link && linkSlug(task.link)) || slugify(task.title);
-		const ref = { project: project ? projectName(project) : projectFor(ctx.cwd), slug };
+		const ref = newRef(task, ctx.cwd, project, id);
 		const result = await bind(ctx, { ...task, ref, role });
 		pi.appendEntry<Binding>(ENTRY, { ref, title: task.title, role });
 		return result;
@@ -703,13 +596,7 @@ export default function (pi: ExtensionAPI) {
 	}
 
 	async function describe(): Promise<string> {
-		if (!bound) return "No ogham task bound.";
-		const dir = abs(path.join(taskDir(bound.ref), "workers"));
-		const names = existsSync(dir) ? (await readdir(dir)).filter((name) => name.endsWith(".md")).sort() : [];
-		const workers = await Promise.all(
-			names.map(async (name) => `- ${workerSummary(readFrontmatter(await readFile(path.join(dir, name), "utf8")))}`),
-		);
-		return [`Task ${formatRef(bound.ref)}: ${bound.title} (${bound.role}).`, "Workers:", ...workers].join("\n");
+		return bound ? store.describe(bound) : "No ogham task bound.";
 	}
 
 	pi.registerTool(
@@ -787,7 +674,6 @@ export default function (pi: ExtensionAPI) {
 		// A session that binds nothing must not keep the last one's link; a later bind writes after this.
 		void labelLink(ctx, undefined);
 		related = [];
-		// ogham sync writes it when a rebase conflicts.
 		if (existsSync(abs(SYNC_ERROR))) ctx.ui.notify(`ogham: sync is stuck; resolve ${vault} by hand.`, "warning");
 		// Not awaited: other extensions' session_start waits on ours.
 		const migrating = existsSync(vault) ? quietly(ctx, () => migrateWins()) : Promise.resolve();
@@ -820,11 +706,7 @@ export default function (pi: ExtensionAPI) {
 		if (!bound) return;
 		const ref = formatRef(bound.ref);
 		const note = parseNote((await read(abs(taskNotePath(bound.ref)))) ?? "");
-		const known = ["Goal", "Status", "Next", "Decisions", "Findings"]
-			.map((name) => [name, getSection(note, name)])
-			.filter(([, body]) => body)
-			.map(([name, body]) => `## ${name}\n${body}`)
-			.join("\n\n");
+		const known = knownSections(note);
 		const notes = related.map((hit) => `From ${hit.file}:${hit.lines}\n${clip(hit.text, 800)}`).join("\n\n");
 		event.systemPromptOptions.sections.ogham_task = [
 			`This session works on the ogham task "${bound.title}" (${ref}) as ${bound.role}.`,

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, statSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import * as path from "node:path";
 import { test } from "node:test";
@@ -7,6 +7,7 @@ import { labeller } from "./ogham/label.ts";
 import {
 	findUrl,
 	linkSlug,
+	newRef,
 	parseRef,
 	projectFor,
 	readFrontmatter,
@@ -56,9 +57,10 @@ import {
 } from "./ogham/wins.ts";
 import { parseHits } from "./ogham/knowledge.ts";
 import { withLock } from "./ogham/lock.ts";
-import { appendLines, getSection, parseNote, renderNote, setSection } from "./ogham/note.ts";
+import { appendLines, getSection, knownSections, parseNote, renderNote, setSection } from "./ogham/note.ts";
 import { filterItems, type PickItem, type Picked, pick } from "./ogham/picker.ts";
 import { parseSource, sourceSlug, sourceTitle, untracked } from "./ogham/source.ts";
+import { openStore } from "./ogham/store.ts";
 import { FORM_SOURCE, MAX_OPTIONS, remoteForm } from "./ogham/remote.ts";
 import { getKeybindings, visibleWidth } from "@earendil-works/pi-tui";
 
@@ -801,4 +803,60 @@ test("link label: a failed write does not stop later ones", async () => {
 	await write({ link: "https://t.corp.amazon.com/A-1", title: "A" });
 	await write({ link: "https://t.corp.amazon.com/B-2", title: "B-2:  two\nlines" });
 	assert.deepEqual(written, [["ogham.link=https://t.corp.amazon.com/B-2", "ogham.title=B-2: two lines"]]);
+});
+
+test("new tasks are named after the ticket, else the title", () => {
+	const cwd = mkdtempSync(path.join(tmpdir(), "ogham-"));
+	const task = { title: "Fix sync", link: "https://example.com/issues/ACME-42" };
+	assert.deepEqual(newRef(task, cwd, "Blizzard"), { project: "blizzard", slug: "acme-42" });
+	assert.deepEqual(newRef({ title: "Fix sync" }, cwd, "blizzard"), ref);
+	assert.equal(newRef(task, cwd, "blizzard", "by-hand").slug, "by-hand");
+	assert.equal(newRef(task, cwd).project, path.basename(cwd).toLowerCase());
+});
+
+test("known sections skip empty ones and the log", () => {
+	const note = parseNote("# T\n\n## Goal\n\nShip it\n\n## Status\n\n## Next\n\n- [ ] one\n\n## Log\n\n- x\n");
+	assert.equal(knownSections(note), "## Goal\nShip it\n\n## Next\n- [ ] one");
+	assert.equal(knownSections(parseNote("# T\n")), "");
+});
+
+test("store seats a session on a task and brings it back", async () => {
+	const store = openStore(mkdtempSync(path.join(tmpdir(), "ogham-vault-")));
+	const session = "01a15dd2-70e3";
+	const request = { ref, title: "Fix sync", role: "worker" as const, link: "https://example.com/issues/ACME-42", parent: "t9" };
+	const seat = { session, cwd: "/repo", pane: "w2:p1P", terminal: "t3" };
+	const noteText = () => readFileSync(store.abs(taskNotePath(ref)), "utf8");
+	const worker = () => readFrontmatter(readFileSync(store.abs(workerNotePath(ref, session)), "utf8"));
+
+	assert.equal(await store.createTask(ref, request, now), true);
+	assert.equal(await store.createTask(ref, { title: "Other title" }, now), false);
+	await store.seat(request, seat, now);
+	assert.match(noteText(), /^# Fix sync$/m);
+	assert.match(noteText(), /## Workers\n\n- \[01a15dd2\]\(workers\/01a15dd2\.md\) worker, pane w2:p1P\n$/);
+	assert.equal(await store.taskLink(ref), request.link);
+	assert.deepEqual(await store.find("Blizzard/fix-sync"), { ref, title: "Fix sync" });
+	await assert.rejects(store.find("blizzard/missing"), /Unknown ogham task "blizzard\/missing"/);
+	await assert.rejects(store.find("no-slash"), /Unknown ogham task/);
+
+	await store.setWorker(ref, session, "working", "t4");
+	assert.deepEqual([worker().status, worker().terminal, worker().parent], ["working", "t4", "t9"]);
+	// A session with no note on the task is not given one.
+	await store.setWorker(ref, "ffffffff-0000", "working");
+	assert.equal(existsSync(store.abs(workerNotePath(ref, "ffffffff-0000"))), false);
+
+	await store.seat({ ...request, role: "orchestrator" }, seat, now);
+	assert.deepEqual([worker().status, worker().role], ["idle", "orchestrator"]);
+	assert.equal(noteText().match(/\[01a15dd2\]/g)?.length, 1);
+	assert.equal(
+		await store.describe({ ref, title: "Fix sync", role: "orchestrator" }),
+		"Task blizzard/fix-sync: Fix sync (orchestrator).\nWorkers:\n- 01a15dd2 orchestrator idle pane w2:p1P terminal t4 updated 2026-10-20T14:05",
+	);
+
+	await store.writeIndex();
+	assert.match(readFileSync(store.abs("index.md"), "utf8"), /Fix sync/);
+	const rows = await store.taskRows();
+	assert.deepEqual(
+		rows.map((row) => [row.file, row.status, row.title]),
+		[["projects/blizzard/fix-sync/fix-sync.md", "active", "Fix sync"]],
+	);
 });

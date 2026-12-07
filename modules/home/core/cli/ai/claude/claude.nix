@@ -4,6 +4,7 @@
     {
       config,
       lib,
+      options,
       pkgs,
       ...
     }:
@@ -50,6 +51,8 @@
         }
       ];
       worktreeHook = event: hook "${lib.getExe worktree} ${event}";
+      # Only homes that import the ogham module have its option.
+      ogham = lib.optionalAttrs (options.programs ? ogham) config.programs.ogham.claude.settings;
       settings = {
         model = "claude-opus-5-5";
         effortLevel = "medium";
@@ -64,13 +67,16 @@
           CLAUDE_CODE_ENABLE_AUTO_MODE = "1";
           CLAUDE_CODE_PLUGIN_DIRS = "${./sudo-ssh}";
         };
-        hooks = {
-          SessionStart = hook (lib.getExe hcSession) ++ hook (lib.getExe workspaceGuard);
-          UserPromptSubmit = hook (lib.getExe tabName);
-          SessionEnd = hook "[ -n \"\${HC_TERMINAL_ID:-}\" ] && command -v herdr-show >/dev/null && herdr-show --clear >/dev/null 2>&1; true";
-          WorktreeCreate = worktreeHook "create";
-          WorktreeRemove = worktreeHook "remove";
-        };
+        hooks = lib.zipAttrsWith (_: lib.concatLists) [
+          {
+            SessionStart = hook (lib.getExe hcSession) ++ hook (lib.getExe workspaceGuard);
+            UserPromptSubmit = hook (lib.getExe tabName);
+            SessionEnd = hook "[ -n \"\${HC_TERMINAL_ID:-}\" ] && command -v herdr-show >/dev/null && herdr-show --clear >/dev/null 2>&1; true";
+            WorktreeCreate = worktreeHook "create";
+            WorktreeRemove = worktreeHook "remove";
+          }
+          (ogham.hooks or { })
+        ];
         permissions = {
           defaultMode = "auto";
           allow = [
@@ -79,7 +85,8 @@
             "Glob"
             "WebFetch"
             "WebSearch"
-          ];
+          ]
+          ++ ogham.permissions.allow or [ ];
         };
       };
       settingsFile = (pkgs.formats.json { }).generate "claude-settings.json" settings;
