@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   flake.wrappers.kitty =
     {
@@ -12,10 +13,7 @@
       configDir =
         pkgs.runCommand "kitty-config"
           {
-            src = builtins.path {
-              path = ./config;
-              name = "kitty-config-src";
-            };
+            src = inputs.self.lib.themed pkgs ./config;
             inherit (config) extraConfig;
             passAsFile = [ "extraConfig" ];
           }

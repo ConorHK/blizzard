@@ -113,7 +113,7 @@ wrappers.fish.extraConfig = ''
 ```
 
 The kitty module adds kitty's shell integration this way, the cnvim module
-the `vim` alias, and the Stylix module the script that paints the terminal
+the `vim` alias, and the theme module the script that paints the terminal
 palette. The build parses the finished file, because fish skips a whole
 file over one syntax error.
 
@@ -229,9 +229,10 @@ Four things change when config moves into the wrapper:
 
 - The config rides with the wrapped binary. An alias or script that calls
   the plain nixpkgs binary by store path skips it.
-- Stylix themes a program through its Home Manager target. A wrapped
-  program needs its colours in the config file, and its target removed from
-  [`stylix.nix`](../modules/theme/stylix.nix).
+- Colours in a config file are `{{base0X-hex}}` placeholders, the hex
+  without its `#`. Pass the file or folder through `flake.lib.themed pkgs`
+  and the build fills them from `flake.lib.base16Scheme`
+  ([`colorscheme.nix`](../modules/theme/colorscheme.nix)).
 - Shell aliases and fish integration go in the fish wrapper: in
   `config.fish` when every host wants them, in `wrappers.fish.extraConfig`
   otherwise.

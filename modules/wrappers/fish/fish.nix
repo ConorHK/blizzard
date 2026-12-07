@@ -26,7 +26,7 @@ topLevel@{ inputs, ... }:
         command_not_found_handle "$@"
       '';
 
-      shared = pkgs.replaceVars ./config.fish {
+      shared = pkgs.replaceVars (inputs.self.lib.themed pkgs ./config.fish) {
         inherit commandNotFound;
         inherit (wrapped) fzf;
         carapace = lib.getExe pkgs.carapace;

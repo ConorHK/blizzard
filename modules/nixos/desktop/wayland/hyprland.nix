@@ -87,7 +87,7 @@ topLevel: {
         builtins.replaceStrings
           [ "@resize@" "@screenshot@" "@floatExtensions@" ]
           [ (lib.getExe resize) (lib.getExe screenshot) (lib.getExe floatExtensions) ]
-          (builtins.readFile ./hypr.lua);
+          (topLevel.config.flake.lib.renderScheme (builtins.readFile ./hypr.lua));
 
       configText =
         lib.concatStringsSep "\n\n" (

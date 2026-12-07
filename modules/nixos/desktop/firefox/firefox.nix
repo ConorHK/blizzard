@@ -12,7 +12,7 @@
       ...
     }:
     let
-      inherit (config.stylix) fonts;
+      inherit (inputs.self.lib) fonts;
       px = points: builtins.floor ((points * 4.0 / 3.0) + 0.5);
 
       policies = {
@@ -100,9 +100,9 @@
         "svg.context-properties.content.enabled" = true;
         "layout.css.has-selector.enabled" = true;
 
-        "font.name.monospace.x-western" = fonts.monospace.name;
-        "font.name.sans-serif.x-western" = fonts.sansSerif.name;
-        "font.name.serif.x-western" = fonts.serif.name;
+        "font.name.monospace.x-western" = fonts.monospace;
+        "font.name.sans-serif.x-western" = fonts.sansSerif;
+        "font.name.serif.x-western" = fonts.serif;
         "font.size.monospace.x-western" = px fonts.sizes.terminal;
         "font.size.variable.x-western" = px fonts.sizes.applications;
       };
@@ -119,7 +119,7 @@
       chrome = pkgs.runCommandLocal "firefox-chrome" { } ''
         cp --recursive ${inputs.textfox}/chrome $out
         chmod --recursive u+w $out
-        cat ${./userChrome.css} >> $out/userChrome.css
+        cat ${inputs.self.lib.themed pkgs ./userChrome.css} >> $out/userChrome.css
         cp ${pkgs.writeText "config.css" config.textfox.configCss} $out/config.css
       '';
 

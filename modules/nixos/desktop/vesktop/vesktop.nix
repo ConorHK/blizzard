@@ -1,3 +1,4 @@
+{ config, ... }:
 {
   nixpkgs.allowedUnfreePackages = [ "discord" ];
 
@@ -9,7 +10,7 @@
       environment.etc = {
         "vesktop/settings.json".source = ./settings.json;
         # Settings that Vesktop saved itself still enable the theme under its old Stylix name.
-        "vesktop/stylix.css".source = ./blizzard.css;
+        "vesktop/stylix.css".source = config.flake.lib.themed pkgs ./blizzard.css;
       };
 
       # Vesktop keeps its login beside these files, so they are linked into its own directory.

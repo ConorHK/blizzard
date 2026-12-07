@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   flake.wrappers.bat =
     {
@@ -8,10 +9,7 @@
       ...
     }:
     let
-      configDir = builtins.path {
-        path = ./config;
-        name = "bat-config";
-      };
+      configDir = inputs.self.lib.themed pkgs ./config;
       # Bat loads themes from a compiled cache, never from the theme files.
       cache = pkgs.runCommand "bat-cache" { } ''
         ${lib.getExe config.package} cache --build --source ${configDir} --target $out

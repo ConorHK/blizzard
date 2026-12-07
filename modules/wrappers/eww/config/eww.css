@@ -1,12 +1,12 @@
-@define-color base00 #1c1c1c; @define-color base01 #262626;
-@define-color base02 #626262; @define-color base03 #878787;
-@define-color base04 #dfdfaf; @define-color base05 #dfdfaf;
-@define-color base06 #dfdfaf; @define-color base07 #dfdfaf;
+@define-color base00 #{{base00-hex}}; @define-color base01 #{{base01-hex}};
+@define-color base02 #{{base02-hex}}; @define-color base03 #{{base03-hex}};
+@define-color base04 #{{base05-hex}}; @define-color base05 #{{base05-hex}};
+@define-color base06 #{{base05-hex}}; @define-color base07 #{{base05-hex}};
 
-@define-color base08 #af5f5f; @define-color base09 #af875f;
-@define-color base0A #af875f; @define-color base0B #87875f;
-@define-color base0C #87afaf; @define-color base0D #878787;
-@define-color base0E #af8787; @define-color base0F #87afaf;
+@define-color base08 #{{base08-hex}}; @define-color base09 #{{base0A-hex}};
+@define-color base0A #{{base0A-hex}}; @define-color base0B #{{base0B-hex}};
+@define-color base0C #{{base0C-hex}}; @define-color base0D #{{base03-hex}};
+@define-color base0E #{{base0E-hex}}; @define-color base0F #{{base0C-hex}};
 
 * {
     all: unset;

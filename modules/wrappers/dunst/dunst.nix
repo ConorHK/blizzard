@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   flake.wrappers.dunst =
     {
@@ -49,7 +50,7 @@
 
       config = {
         package = pkgs.dunst;
-        flags."-config" = pkgs.replaceVars ./dunstrc { inherit iconPath; };
+        flags."-config" = pkgs.replaceVars (inputs.self.lib.themed pkgs ./dunstrc) { inherit iconPath; };
       };
     };
 

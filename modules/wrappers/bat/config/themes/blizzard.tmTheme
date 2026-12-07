@@ -16,21 +16,21 @@
                 <key>settings</key>
                 <dict>
                     <key>background</key>
-                    <string>#1c1c1c</string>
+                    <string>#{{base00-hex}}</string>
                     <key>caret</key>
-                    <string>#dfdfaf</string>
+                    <string>#{{base05-hex}}</string>
                     <key>foreground</key>
-                    <string>#dfdfaf</string>
+                    <string>#{{base05-hex}}</string>
                     <key>invisibles</key>
-                    <string>#878787</string>
+                    <string>#{{base03-hex}}</string>
                     <key>lineHighlight</key>
-                    <string>#878787</string>
+                    <string>#{{base03-hex}}</string>
                     <key>selection</key>
-                    <string>#626262</string>
+                    <string>#{{base02-hex}}</string>
                     <key>gutter</key>
-                    <string>#262626</string>
+                    <string>#{{base01-hex}}</string>
                     <key>gutterForeground</key>
-                    <string>#878787</string>
+                    <string>#{{base03-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -41,7 +41,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#dfdfaf</string>
+                    <string>#{{base05-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -52,7 +52,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#878787</string>
+                    <string>#{{base03-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -63,7 +63,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#dfdfaf</string>
+                    <string>#{{base05-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -74,7 +74,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#dfdfaf</string>
+                    <string>#{{base05-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -85,7 +85,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#dfdfaf</string>
+                    <string>#{{base05-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -96,7 +96,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af8787</string>
+                    <string>#{{base0E-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -107,7 +107,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#dfdfaf</string>
+                    <string>#{{base05-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -118,7 +118,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#878787</string>
+                    <string>#{{base03-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -129,7 +129,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#87afaf</string>
+                    <string>#{{base0C-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -140,7 +140,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af875f</string>
+                    <string>#{{base0A-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -151,7 +151,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#dfdfaf</string>
+                    <string>#{{base05-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -162,7 +162,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#878787</string>
+                    <string>#{{base03-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -173,7 +173,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af8787</string>
+                    <string>#{{base0E-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -184,7 +184,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#87afaf</string>
+                    <string>#{{base0C-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -195,7 +195,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#87875f</string>
+                    <string>#{{base0B-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -206,7 +206,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af875f</string>
+                    <string>#{{base0A-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -217,7 +217,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af875f</string>
+                    <string>#{{base0A-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -228,7 +228,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af875f</string>
+                    <string>#{{base0A-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -239,7 +239,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af875f</string>
+                    <string>#{{base0A-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -250,7 +250,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af5f5f</string>
+                    <string>#{{base08-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -261,7 +261,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af875f</string>
+                    <string>#{{base0A-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -272,7 +272,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#878787</string>
+                    <string>#{{base03-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -283,7 +283,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af8787</string>
+                    <string>#{{base0E-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -294,7 +294,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af875f</string>
+                    <string>#{{base0A-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -307,7 +307,7 @@
                     <key>fontStyle</key>
                     <string></string>
                     <key>foreground</key>
-                    <string>#878787</string>
+                    <string>#{{base03-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -318,7 +318,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af875f</string>
+                    <string>#{{base0A-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -331,7 +331,7 @@
                     <key>fontStyle</key>
                     <string>bold</string>
                     <key>foreground</key>
-                    <string>#af875f</string>
+                    <string>#{{base0A-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -344,7 +344,7 @@
                     <key>fontStyle</key>
                     <string>italic</string>
                     <key>foreground</key>
-                    <string>#af8787</string>
+                    <string>#{{base0E-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -355,7 +355,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#87875f</string>
+                    <string>#{{base0B-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -366,7 +366,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af5f5f</string>
+                    <string>#{{base08-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -377,7 +377,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af875f</string>
+                    <string>#{{base0A-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -388,7 +388,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af875f</string>
+                    <string>#{{base0A-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -399,9 +399,9 @@
                 <key>settings</key>
                 <dict>
                     <key>background</key>
-                    <string>#626262</string>
+                    <string>#{{base02-hex}}</string>
                     <key>foreground</key>
-                    <string>#dfdfaf</string>
+                    <string>#{{base05-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -412,7 +412,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#87875f</string>
+                    <string>#{{base0B-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -423,7 +423,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af5f5f</string>
+                    <string>#{{base08-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -434,7 +434,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af8787</string>
+                    <string>#{{base0E-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -445,7 +445,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#87afaf</string>
+                    <string>#{{base0C-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -456,7 +456,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#87afaf</string>
+                    <string>#{{base0C-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -467,7 +467,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#87afaf</string>
+                    <string>#{{base0C-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -478,7 +478,7 @@
                 <key>settings</key>
                 <dict>
                     <key>foreground</key>
-                    <string>#af8787</string>
+                    <string>#{{base0E-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -489,9 +489,9 @@
                 <key>settings</key>
                 <dict>
                     <key>background</key>
-                    <string>#af5f5f</string>
+                    <string>#{{base08-hex}}</string>
                     <key>foreground</key>
-                    <string>#dfdfaf</string>
+                    <string>#{{base05-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -502,9 +502,9 @@
                 <key>settings</key>
                 <dict>
                     <key>background</key>
-                    <string>#af875f</string>
+                    <string>#{{base0A-hex}}</string>
                     <key>foreground</key>
-                    <string>#1c1c1c</string>
+                    <string>#{{base00-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -515,9 +515,9 @@
                 <key>settings</key>
                 <dict>
                     <key>background</key>
-                    <string>#87afaf</string>
+                    <string>#{{base0C-hex}}</string>
                     <key>foreground</key>
-                    <string>#dfdfaf</string>
+                    <string>#{{base05-hex}}</string>
                 </dict>
             </dict>
             <dict>
@@ -528,9 +528,9 @@
                 <key>settings</key>
                 <dict>
                     <key>background</key>
-                    <string>#878787</string>
+                    <string>#{{base03-hex}}</string>
                     <key>foreground</key>
-                    <string>#dfdfaf</string>
+                    <string>#{{base05-hex}}</string>
                 </dict>
             </dict>
         </array>

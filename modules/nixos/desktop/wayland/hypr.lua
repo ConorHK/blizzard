@@ -9,14 +9,14 @@ hl.config({
         resize_on_border = true,
 
         col = {
-            active_border = "0xFFAF875F",
-            inactive_border = "rgb(878787)",
+            active_border = "0xFF{{base0A-hex}}",
+            inactive_border = "rgb({{base03-hex}})",
         },
     },
 
     decoration = {
         shadow = {
-            color = "rgba(1c1c1c99)",
+            color = "rgba({{base00-hex}}99)",
         },
     },
 
@@ -44,7 +44,7 @@ hl.config({
         key_press_enables_dpms = true,
         mouse_move_enables_dpms = true,
 
-        background_color = "rgb(1c1c1c)",
+        background_color = "rgb({{base00-hex}})",
 
         -- Fullscreen only, so desktop windows never trigger VRR flicker.
         vrr = 2,
@@ -69,16 +69,16 @@ hl.config({
 
     group = {
         col = {
-            border_active = "rgb(878787)",
-            border_inactive = "rgb(878787)",
-            border_locked_active = "rgb(87afaf)",
+            border_active = "rgb({{base03-hex}})",
+            border_inactive = "rgb({{base03-hex}})",
+            border_locked_active = "rgb({{base0C-hex}})",
         },
 
         groupbar = {
-            text_color = "rgb(dfdfaf)",
+            text_color = "rgb({{base05-hex}})",
             col = {
-                active = "rgb(878787)",
-                inactive = "rgb(878787)",
+                active = "rgb({{base03-hex}})",
+                inactive = "rgb({{base03-hex}})",
             },
         },
     },

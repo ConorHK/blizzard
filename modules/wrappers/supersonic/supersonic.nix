@@ -21,6 +21,8 @@
       # Without notify-send, track notifications fall back to ones that never expire.
       runtimePkgs = [ pkgs.libnotify ];
       # Supersonic rewrites config.toml on exit, so the managed keys are merged in at each start.
-      runShell = [ "${python.interpreter} -I ${./merge.py} ${config} ${./blizzard.toml}" ];
+      runShell = [
+        "${python.interpreter} -I ${./merge.py} ${config} ${inputs.self.lib.themed pkgs ./blizzard.toml}"
+      ];
     };
 }

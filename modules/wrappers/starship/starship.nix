@@ -1,11 +1,9 @@
+{ inputs, ... }:
 {
   flake.wrappers.starship =
     { pkgs, wlib, ... }:
     let
-      configDir = builtins.path {
-        path = ./config;
-        name = "starship-config";
-      };
+      configDir = inputs.self.lib.themed pkgs ./config;
     in
     {
       imports = [ wlib.modules.default ];

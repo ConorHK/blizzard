@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   flake.wrappers.btop =
     {
@@ -11,10 +12,7 @@
       package = lib.mkDefault pkgs.btop;
       flags = {
         "--config" = ./btop.conf;
-        "--themes-dir" = builtins.path {
-          path = ./themes;
-          name = "btop-themes";
-        };
+        "--themes-dir" = inputs.self.lib.themed pkgs ./themes;
       };
     };
 }

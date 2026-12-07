@@ -104,7 +104,7 @@ topLevel@{ inputs, ... }:
       configDir = pkgs.runCommand "eww-config" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
         mkdir $out
         cp ${./config/eww.yuck} $out/eww.yuck
-        cp ${./config/eww.css} $out/eww.css
+        cp ${inputs.self.lib.themed pkgs ./config/eww.css} $out/eww.css
         cp ${hostYuck} $out/host.yuck
         # The thumbnail before the first capture.
         magick -size 1x1 xc:none $out/blank.png

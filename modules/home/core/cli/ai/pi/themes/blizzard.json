@@ -2,15 +2,15 @@
   "$schema": "https://raw.githubusercontent.com/earendil-works/pi/main/packages/coding-agent/src/modes/interactive/theme/theme-schema.json",
   "name": "blizzard",
   "vars": {
-    "red": "#af5f5f",
-    "orange": "#af875f",
-    "green": "#87875f",
-    "cyan": "#87afaf",
-    "magenta": "#af8787",
-    "cream": "#dfdfaf",
-    "gray": "#878787",
-    "grayDim": "#626262",
-    "bg1": "#262626",
+    "red": "#{{base08-hex}}",
+    "orange": "#{{base0A-hex}}",
+    "green": "#{{base0B-hex}}",
+    "cyan": "#{{base0C-hex}}",
+    "magenta": "#{{base0E-hex}}",
+    "cream": "#{{base05-hex}}",
+    "gray": "#{{base03-hex}}",
+    "grayDim": "#{{base02-hex}}",
+    "bg1": "#{{base01-hex}}",
     "bg2": "#303030",
     "borderSubtle": "#3a3a3a"
   },
@@ -73,8 +73,8 @@
     "bashMode": "orange"
   },
   "export": {
-    "pageBg": "#1c1c1c",
-    "cardBg": "#262626",
+    "pageBg": "#{{base00-hex}}",
+    "cardBg": "#{{base01-hex}}",
     "infoBg": "#30302a"
   }
 }

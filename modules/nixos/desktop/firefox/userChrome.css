@@ -1,13 +1,13 @@
 /* Alduin Theme */
 :root {
-  --alduin-bg: #1c1c1c;
-  --alduin-fg: #dfdfaf;
-  --alduin-black-soft: #262626;
+  --alduin-bg: #{{base00-hex}};
+  --alduin-fg: #{{base05-hex}};
+  --alduin-black-soft: #{{base01-hex}};
   --alduin-red: #8b5f61;
-  --alduin-green: #87875f;
+  --alduin-green: #{{base0B-hex}};
   --alduin-yellow: #fed975;
-  --alduin-blue: #87afaf;
-  --alduin-magenta: #af8787;
+  --alduin-blue: #{{base0C-hex}};
+  --alduin-magenta: #{{base0E-hex}};
   --alduin-orange: #d69f74;
   --alduin-white: #f4f4f4;
   --alduin-gray: #444444;

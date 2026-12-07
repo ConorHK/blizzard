@@ -70,8 +70,7 @@ Home Manager does not run as a NixOS module here.
 `homeConfigurations.<name>` entry from:
 
 1. `flake.modules.homeManager.core`
-2. `flake.modules.homeManager.theme`, if defined
-3. `flake.modules.homeManager."homeConfigurations/<name>"`, from the host's
+2. `flake.modules.homeManager."homeConfigurations/<name>"`, from the host's
    `home.nix`
 
 So `rebuild <host>` and `rebuild-home <home>` deploy separately. A home

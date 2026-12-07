@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   flake.wrappers.hyprlock =
     {
@@ -19,7 +20,9 @@
 
       config = {
         package = pkgs.hyprlock;
-        flags."--config" = pkgs.replaceVars ./hyprlock.conf { inherit (config) monitor; };
+        flags."--config" = pkgs.replaceVars (inputs.self.lib.themed pkgs ./hyprlock.conf) {
+          inherit (config) monitor;
+        };
       };
     };
 

@@ -47,10 +47,6 @@
       flake = false;
     };
     quadlet-nix.url = "github:SEIAROTg/quadlet-nix";
-    stylix.inputs.flake-parts.follows = "flake-parts";
-    stylix.inputs.nixpkgs.follows = "nixpkgs";
-    stylix.inputs.systems.follows = "crash/systems";
-    stylix.url = "github:danth/stylix";
     textfox.inputs.nixpkgs.follows = "nixpkgs";
     textfox.url = "github:adriankarlen/textfox";
     treefmt-nix.inputs.nixpkgs.follows = "nixpkgs";

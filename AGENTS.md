@@ -42,7 +42,7 @@ Pre-commit hooks: treefmt, deadnix, statix, shellcheck, ruff, yamllint, ripsecre
 - `modules/home/`: Home Manager modules; `core` is the baseline, `desktop` the GUI set.
 - `modules/lib/`: helpers exposed as `flake.lib` (`mkUser`, `mkDisko`, ssh keys, syncthing devices).
 - `modules/packages/`: per-system packages, consumed as `inputs.self.packages.<system>.<name>`.
-- `modules/theme/`: Stylix, opt-in targets only.
+- `modules/theme/`: the colour scheme, fonts, GTK, Qt, cursor and terminal palette. `flake.lib.themed` fills `{{base0X-hex}}` placeholders in config files.
 - `modules/wrappers/<name>/`: programs wrapped with their config, which sits beside the `.nix` file in its native format. Built as `packages.<system>.<name>`; hosts install them through `flake.wrappers.<name>.install`.
 - `tests/`: checks and VM tests, mirroring `modules/`. Shared fixtures sit in `test-support.nix` files (`flake.testSupport`).
 

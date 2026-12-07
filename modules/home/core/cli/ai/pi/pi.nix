@@ -123,7 +123,7 @@ topLevel: {
             theme = lib.mkDefault "blizzard";
             tuiMode = lib.mkDefault "regular";
           };
-          themes.blizzard = ./themes/blizzard.json;
+          themes.blizzard = topLevel.config.flake.lib.themed pkgs ./themes/blizzard.json;
         };
         home = {
           packages = [

@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   flake.wrappers.mpv =
     {
@@ -23,7 +24,7 @@
       };
       flagSeparator = "=";
       # --config-dir would also put mpv's watch-later state in the store.
-      flags."--include" = ./mpv.conf;
+      flags."--include" = inputs.self.lib.themed pkgs ./mpv.conf;
 
       wrapperVariants = {
         # nixpkgs points umpv at its own mpv, which never sees the include.

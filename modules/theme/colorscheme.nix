@@ -1,4 +1,4 @@
-_:
+{ lib, ... }:
 let
   base16Scheme = {
     base00 = "#1c1c1c";
@@ -18,16 +18,26 @@ let
     base0E = "#af8787";
     base0F = "#87afaf";
   };
+
+  placeholders = map (name: "{{${name}-hex}}") (lib.attrNames base16Scheme);
+  hexes = map (lib.removePrefix "#") (lib.attrValues base16Scheme);
+
+  # Fills `{{base0X-hex}}` placeholders, which stand for the colour without its `#`.
+  renderScheme = lib.replaceStrings placeholders hexes;
+
+  # Copies a file or directory to the store with every placeholder filled.
+  themed =
+    pkgs: path:
+    pkgs.runCommandLocal (baseNameOf path) { } ''
+      cp -r ${path} $out
+      chmod -R u+w $out
+      find $out -type f -exec sed -i ${
+        lib.concatMapStringsSep " " (pair: "-e 's/${pair.fst}/${pair.snd}/g'") (
+          lib.zipLists placeholders hexes
+        )
+      } {} +
+    '';
 in
 {
-  flake = {
-    # Shared with modules that theme apps without stylix.
-    lib = { inherit base16Scheme; };
-    modules = {
-      nixos.desktop = _: { stylix.base16Scheme = base16Scheme; };
-      homeManager.theme = {
-        stylix.base16Scheme = base16Scheme;
-      };
-    };
-  };
+  flake.lib = { inherit base16Scheme renderScheme themed; };
 }
