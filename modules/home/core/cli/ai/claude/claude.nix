@@ -72,7 +72,7 @@
       # Claude Code reads every ~/.claude/rules/*.md as user memory.
       ruleInstalls = lib.mapAttrsToList (
         name: src: "run install -Dm644 ${src} ${home}/.claude/rules/${name}-do-not-delete.md"
-      ) (config.programs.pi.rules // cfg.rules);
+      ) cfg.rules;
     in
     {
       options.programs.claude = {
@@ -90,7 +90,7 @@
         rules = lib.mkOption {
           type = lib.types.attrsOf lib.types.path;
           default = { };
-          description = "Instruction files only Claude Code reads, installed beside the shared rules in ~/.claude/rules.";
+          description = "Instruction files installed to ~/.claude/rules. The shared ones come from programs.ai.rules; set this for a file only Claude Code should read.";
         };
         commands = lib.mkOption {
           type = lib.types.attrsOf lib.types.path;

@@ -8,11 +8,47 @@ A downstream flake sets the same options and gets the same features.
 
 | Piece | Source | Role |
 |---|---|---|
-| Shared setup | [`ai.nix`](../modules/home/core/cli/ai/ai.nix), [`skills.nix`](../modules/home/core/cli/ai/skills.nix) | `programs.ai.skills` for every harness; the rule files both read (`programs.pi.rules`); defaults |
+| Shared setup | [`shared.nix`](../modules/home/core/cli/ai/shared.nix), [`skills.nix`](../modules/home/core/cli/ai/skills.nix), [`ai.nix`](../modules/home/core/cli/ai/ai.nix) | `programs.ai`: rules, env, MCP servers and skills for every harness; this repo's own rules and defaults |
 | pi | [`pi/`](../modules/home/core/cli/ai/pi/) | `programs.pi`: settings, extensions, rules, the jail. See [pi-extensions.md](pi-extensions.md) |
 | Claude Code | [`claude/`](../modules/home/core/cli/ai/claude/) | `programs.claude`: settings, rules, commands, MCP servers |
 
 pi is always on. Claude Code is on where `programs.claude.enable` is set.
+
+## Shared setup
+
+What every harness should have is set once, under `programs.ai`, and each
+harness module renders it in its own format:
+
+| Option | pi | Claude Code |
+|---|---|---|
+| `rules` | Joined into `~/.pi/agent/AGENTS.md` | One file each in `~/.claude/rules` |
+| `skills` | `~/.agents/skills` | `~/.claude/skills` |
+| `env` | Exported by the `pi` wrapper | `env` in `settings.json` |
+| `mcpServers` | Merged into `~/.pi/agent/mcp-adapter.json` | Merged into `~/.claude.json` |
+
+A rule, an env var or a server for one harness alone goes in that harness's
+own option: `programs.pi.rules`, `programs.claude.rules`, `programs.pi.env`,
+`programs.claude.settings.env`, `programs.pi.mcp.servers`,
+`programs.claude.mcpServers`.
+
+An MCP server is its `command`, `args` and `env`, plus three optional keys
+that never reach the server's own config as written:
+
+```nix
+programs.ai.mcpServers.tickets = {
+  command = "tickets-mcp";
+  approve = [ "delete*" "put*" ];
+  claude.args = [ "--read-only" ];
+};
+```
+
+- `approve` lists tool-name globs the user must say yes to. pi gets them as
+  the adapter's `approveTools`; Claude Code gets an ask rule per glob
+  (`mcp__tickets__delete*`), which prompts in every permission mode.
+  `approve = false` marks a server that only reads: pi never asks, and Claude
+  Code gets an allow rule for the whole server.
+- `pi` and `claude` hold fields for one harness. They win over the shared
+  ones, so a server can start with other arguments in one harness.
 
 ## Claude Code
 
@@ -49,12 +85,14 @@ them; see [herdr-agents.md](herdr-agents.md).
 
 The other options:
 
-- `rules`: instruction files only Claude Code reads. They sit beside the
-  shared rules in `~/.claude/rules`, which Claude Code reads at every start.
+- `rules`: the files in `~/.claude/rules`, which Claude Code reads at every
+  start. The shared rules arrive here; set it for a file only Claude Code
+  should read.
 - `commands`: slash commands, as `~/.claude/commands/<name>.md`.
 - `mcpServers`: merged by name into `~/.claude.json`, the only place Claude
   Code reads user-scope servers from. That file also holds its login and
-  per-project state, so the module never owns it.
+  per-project state, so the module never owns it. The shared servers arrive
+  here too.
 - `package`: null where something else installs Claude Code.
 
 Settings, rules and commands are copied, not linked. Claude Code rewrites

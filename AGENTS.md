@@ -66,6 +66,7 @@ puca, leprechaun, bananach and sluagh auto-upgrade daily from the `deployed` bra
 - `pipe-operators` is enabled; statix cannot parse it, so affected files sit in its ignore list in `modules/flake/checks.nix`.
 - npm-sourced pi extensions are pinned in `modules/home/core/cli/ai/pi/npm/package.json`; Renovate bumps them and the lockfile. To add one, add it there, run `npm install --package-lock-only --ignore-scripts` in that directory (its `.npmrc` pins the public registry and skips peers), then build it with `flake.lib.mkPiExtension pkgs "<name>" { }`. The `pi-extensions-<home>` checks load every extension in headless pi.
 - Claude Code's settings are options. A module that needs a hook or a permission adds it to `programs.claude.settings`, where lists join; nothing else writes `~/.claude/settings.json`. `docs/ai.md` has the rules.
+- What every agent harness should have goes in `programs.ai` (`rules`, `env`, `mcpServers`, `skills`), not in one harness's options; `programs.pi.*` and `programs.claude.*` hold only what one harness needs.
 - Agent skills are harness agnostic. Add one to `programs.ai.skills` (`modules/home/core/cli/ai/skills.nix`), which installs it for every harness, not to one harness's skill folder.
 - Program config goes in a wrapper (`modules/wrappers/`), not in a new Home Manager `programs.*` block. `docs/wrappers.md` has the steps for moving an existing one.
 - Container images carry a `# renovate: datasource=docker depName=...` comment on the line above `image =`, or Renovate never updates them.

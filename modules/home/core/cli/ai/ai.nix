@@ -1,7 +1,6 @@
 { config, lib, ... }:
 let
-  # Agent-agnostic instructions; each agent installs
-  # them in its own format.
+  # Instructions for every harness; each installs them in its own format.
   rules = {
     adhd-output = ./rules/adhd-output.md;
     engineering-standards = ./rules/engineering-standards.md;
@@ -26,9 +25,11 @@ in
         claude
       ];
       programs = {
-        ai.skills.simple-english = "${simpleEnglish}/skills/simple-english";
-        pi = {
+        ai = {
           inherit rules;
+          skills.simple-english = "${simpleEnglish}/skills/simple-english";
+        };
+        pi = {
           settings = lib.mapAttrs (_: lib.mkDefault) {
             defaultProvider = "claude-bridge";
             defaultModel = "claude-opus-5-5";

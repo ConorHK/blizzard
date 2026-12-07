@@ -70,7 +70,7 @@ topLevel: {
         rules = lib.mkOption {
           type = lib.types.attrsOf lib.types.path;
           default = { };
-          description = "Instruction files concatenated into ~/.pi/agent/AGENTS.md.";
+          description = "Instruction files concatenated into ~/.pi/agent/AGENTS.md. The shared ones come from programs.ai.rules; set this for a file only pi should read.";
         };
         themes = lib.mkOption {
           type = lib.types.attrsOf lib.types.path;
