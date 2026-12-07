@@ -15,6 +15,7 @@ see [AGENTS.md](../AGENTS.md).
 | [monitoring.md](monitoring.md) | `monitoringChecks`, the coverage rule, maintenance windows |
 | [metrics.md](metrics.md) | Prometheus, exporters, resource alerts through ntfy |
 | [wrappers.md](wrappers.md) | Programs wrapped with their config, installing them, leaving Home Manager |
+| [ai.md](ai.md) | One setup for pi and Claude Code: `programs.ai`, `programs.claude`, how a feature reaches both |
 | [pi-extensions.md](pi-extensions.md) | npm pinning, `mkPiExtension`, the load check |
 | [herdr-agents.md](herdr-agents.md) | Herdr features shared by Claude Code and pi through `herdr-*` commands |
 | [ogham.md](ogham.md) | The notes repo: sync, task curation, wins, search |

@@ -23,9 +23,10 @@ topLevel: {
         JJ_EMAIL = "$(cat ${config.age.secrets.git-email.path})";
       };
 
+      programs.claude.enable = true;
+
       imports = with topLevel.config.flake.modules.homeManager; [
         agenix
-        claude
         cnvim
         desktop
         git-identity

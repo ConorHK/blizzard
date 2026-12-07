@@ -185,15 +185,9 @@ note stays in its context.
 
 Follow-ups (impact and close prompts) and related notes run in pi only.
 
-The module does not write `settings.json`. `programs.ogham.claude.hookSettings`
-holds the hooks and the permissions for the skill. The `claude` module merges
-them into its own; a downstream module that writes `settings.json` must do
-the same:
-
-```nix
-ogham = config.programs.ogham.claude.hookSettings or { };
-hooks = lib.zipAttrsWith (_: lib.concatLists) [ ownHooks (ogham.hooks or { }) ];
-```
+The module adds its four hooks and the permissions for the skill to
+`programs.claude.settings`, where they join the hooks other modules set; see
+[ai.md](ai.md).
 
 ## Curation
 

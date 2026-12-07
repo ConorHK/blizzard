@@ -74,22 +74,17 @@ topLevel: {
           description = "Contents of ~/.claude/ogham.json: model (a Claude Code model name for the side model), claude (its executable), curate, winGuidance, artifactRules, askOnStart, taskSource. All but the first two default to programs.pi.ogham.settings.";
         };
 
-        hookSettings = lib.mkOption {
-          inherit (settingsFormat) type;
-          readOnly = true;
-          default = lib.optionalAttrs enabled {
-            hooks = lib.genAttrs [ "SessionStart" "UserPromptSubmit" "Stop" "SessionEnd" ] (_: hook);
-            permissions.allow = [
-              "Skill(task)"
-              "Bash(ogham-claude:*)"
-            ];
-          };
-          description = "Claude Code settings that run the ogham hooks. Whatever writes settings.json adds them to its own.";
-        };
       };
 
       config = lib.mkIf enabled {
         programs.ogham.claude.settings = lib.mapAttrs (_: lib.mkDefault) ({ model = "haiku"; } // shared);
+        programs.claude.settings = {
+          hooks = lib.genAttrs [ "SessionStart" "UserPromptSubmit" "Stop" "SessionEnd" ] (_: hook);
+          permissions.allow = [
+            "Skill(task)"
+            "Bash(ogham-claude:*)"
+          ];
+        };
         home.packages = [ claude-ogham ];
         # Claude Code only: pi has the ogham_task tool and /task.
         home.file = {

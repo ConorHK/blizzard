@@ -4,11 +4,13 @@
     {
       config,
       lib,
-      options,
       pkgs,
       ...
     }:
     let
+      cfg = config.programs.claude;
+      settingsFormat = pkgs.formats.json { };
+      home = config.home.homeDirectory;
       # Labels the herdr-core terminal with the session, so herdr-resume can reopen it.
       hcSession = pkgs.writeShellApplication {
         name = "claude-hc-session";
@@ -51,58 +53,105 @@
         }
       ];
       worktreeHook = event: hook "${lib.getExe worktree} ${event}";
-      # Only homes that import the ogham module have its option.
-      ogham = lib.optionalAttrs (options.programs ? ogham) config.programs.ogham.claude.hookSettings;
-      settings = {
-        model = "claude-opus-5-5";
-        effortLevel = "medium";
-        includeCoAuthoredBy = false;
-        tui = "fullscreen";
-        statusLine = {
-          type = "command";
-          command = lib.getExe statusline;
+      # A null takes a default away, since a lower module cannot unset a key.
+      settingsFile = settingsFormat.generate "claude-settings.json" (
+        lib.filterAttrsRecursive (_: value: value != null) cfg.settings
+      );
+      mcpFile = settingsFormat.generate "claude-mcp-servers.json" cfg.mcpServers;
+      # Claude Code reads user-scope servers only from ~/.claude.json, which also holds its own state.
+      mergeMcp = pkgs.writeShellApplication {
+        name = "claude-merge-mcp-servers";
+        runtimeInputs = [ pkgs.jq ];
+        text = ''
+          target="$HOME/.claude.json"
+          [ -f "$target" ] || printf '{}\n' > "$target"
+          jq --slurpfile servers ${mcpFile} '.mcpServers = ((.mcpServers // {}) + $servers[0])' "$target" > "$target.tmp"
+          mv "$target.tmp" "$target"
+        '';
+      };
+      # Claude Code reads every ~/.claude/rules/*.md as user memory.
+      ruleInstalls = lib.mapAttrsToList (
+        name: src: "run install -Dm644 ${src} ${home}/.claude/rules/${name}-do-not-delete.md"
+      ) (config.programs.pi.rules // cfg.rules);
+    in
+    {
+      options.programs.claude = {
+        enable = lib.mkEnableOption "Claude Code, set up like the other agent harnesses";
+        package = lib.mkOption {
+          type = lib.types.nullOr lib.types.package;
+          default = pkgs.claude-code;
+          description = "Claude Code package. Null when something else installs it.";
         };
-        env = {
-          # Auto mode will not engage without this opt-in.
-          CLAUDE_CODE_ENABLE_AUTO_MODE = "1";
-          CLAUDE_CODE_PLUGIN_DIRS = "${./sudo-ssh}";
+        settings = lib.mkOption {
+          inherit (settingsFormat) type;
+          default = { };
+          description = "Contents of ~/.claude/settings.json. Lists set in several places are joined, so hooks and permissions add up; a null removes a default.";
         };
-        hooks = lib.zipAttrsWith (_: lib.concatLists) [
-          {
+        rules = lib.mkOption {
+          type = lib.types.attrsOf lib.types.path;
+          default = { };
+          description = "Instruction files only Claude Code reads, installed beside the shared rules in ~/.claude/rules.";
+        };
+        commands = lib.mkOption {
+          type = lib.types.attrsOf lib.types.path;
+          default = { };
+          description = "Slash commands installed to ~/.claude/commands/<name>.md.";
+        };
+        mcpServers = lib.mkOption {
+          inherit (settingsFormat) type;
+          default = { };
+          description = "User-scope MCP servers, merged into ~/.claude.json by name.";
+        };
+      };
+
+      config = lib.mkIf cfg.enable {
+        programs.claude.settings = {
+          model = lib.mkDefault "claude-opus-5-5";
+          effortLevel = lib.mkDefault "medium";
+          includeCoAuthoredBy = lib.mkDefault false;
+          tui = lib.mkDefault "fullscreen";
+          statusLine = {
+            type = lib.mkDefault "command";
+            command = lib.mkDefault (lib.getExe statusline);
+          };
+          env = {
+            # Auto mode will not engage without this opt-in.
+            CLAUDE_CODE_ENABLE_AUTO_MODE = lib.mkDefault "1";
+            CLAUDE_CODE_PLUGIN_DIRS = lib.mkDefault "${./sudo-ssh}";
+          };
+          hooks = {
             SessionStart = hook (lib.getExe hcSession) ++ hook (lib.getExe workspaceGuard);
             UserPromptSubmit = hook (lib.getExe tabName);
             SessionEnd = hook "[ -n \"\${HC_TERMINAL_ID:-}\" ] && command -v herdr-show >/dev/null && herdr-show --clear >/dev/null 2>&1; true";
             WorktreeCreate = worktreeHook "create";
             WorktreeRemove = worktreeHook "remove";
-          }
-          (ogham.hooks or { })
-        ];
-        permissions = {
-          defaultMode = "auto";
-          allow = [
-            "Read"
-            "Grep"
-            "Glob"
-            "WebFetch"
-            "WebSearch"
-          ]
-          ++ ogham.permissions.allow or [ ];
+          };
+          permissions = {
+            defaultMode = lib.mkDefault "auto";
+            allow = [
+              "Read"
+              "Grep"
+              "Glob"
+              "WebFetch"
+              "WebSearch"
+            ];
+          };
+        };
+
+        home = {
+          packages = lib.optional (cfg.package != null) cfg.package;
+          # Copies, not links: Claude Code rewrites settings.json, and a copy replaces a file an older setup left there.
+          activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] (
+            lib.concatLines (
+              [ "run install -Dm644 ${settingsFile} ${home}/.claude/settings.json" ]
+              ++ ruleInstalls
+              ++ lib.mapAttrsToList (
+                name: src: "run install -Dm644 ${src} ${home}/.claude/commands/${name}.md"
+              ) cfg.commands
+              ++ lib.optional (cfg.mcpServers != { }) "run ${lib.getExe mergeMcp}"
+            )
+          );
         };
       };
-      settingsFile = (pkgs.formats.json { }).generate "claude-settings.json" settings;
-      home = config.home.homeDirectory;
-      # Claude Code reads every ~/.claude/rules/*.md as user memory.
-      ruleInstalls = lib.mapAttrsToList (
-        name: src: "run install -Dm644 ${src} ${home}/.claude/rules/${name}-do-not-delete.md"
-      ) config.programs.pi.rules;
-    in
-    {
-      home.packages = [ pkgs.claude-code ];
-
-      # Writable copy: Claude Code rewrites settings.json.
-      home.activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-        run install -Dm644 ${settingsFile} ${home}/.claude/settings.json
-        ${lib.concatStringsSep "\n" ruleInstalls}
-      '';
     };
 }

@@ -21,7 +21,10 @@ in
       };
     in
     {
-      imports = [ config.flake.modules.homeManager.pi ];
+      imports = with config.flake.modules.homeManager; [
+        pi
+        claude
+      ];
       programs = {
         ai.skills.simple-english = "${simpleEnglish}/skills/simple-english";
         pi = {
