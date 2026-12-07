@@ -77,7 +77,11 @@ sync() {
   cd "$vault" || exit 1
   exec 9>.git/ogham-sync.lock
   flock -n 9 || exit 0
+  # Git's detached maintenance would inherit fd 9 and make the next sync skip.
+  publish 9>&-
+}
 
+publish() {
   git add -A
   if ! git diff --cached --quiet; then
     git commit -q -m "ogham: $(uname -n) $(date -u +%FT%TZ)"

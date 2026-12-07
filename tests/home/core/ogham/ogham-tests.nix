@@ -7,6 +7,7 @@
         inherit pkgs;
         modules = [
           config.flake.modules.homeManager.ogham
+          config.flake.wrappers.git.install
           {
             home = {
               username = "test";

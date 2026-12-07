@@ -76,21 +76,28 @@ topLevel: {
 
       };
 
-      config = lib.mkIf enabled {
-        programs.ogham.claude.settings = lib.mapAttrs (_: lib.mkDefault) ({ model = "haiku"; } // shared);
-        programs.claude.settings = {
-          hooks = lib.genAttrs [ "SessionStart" "UserPromptSubmit" "Stop" "SessionEnd" ] (_: hook);
-          permissions.allow = [
-            "Skill(task)"
-            "Bash(ogham-claude:*)"
-          ];
-        };
-        home.packages = [ claude-ogham ];
-        # Claude Code only: pi has the ogham_task tool and /task.
-        home.file = {
-          ".claude/skills/task/SKILL.md".source = ./ogham/SKILL.md;
-          ".claude/ogham.json".source = settingsFormat.generate "claude-ogham.json" cfg.settings;
-        };
-      };
+      config = lib.mkIf enabled (
+        lib.mkMerge [
+          {
+            programs.ogham.claude.settings = lib.mapAttrs (_: lib.mkDefault) ({ model = "haiku"; } // shared);
+            home.packages = [ claude-ogham ];
+            # Claude Code only: pi has the ogham_task tool and /task.
+            home.file = {
+              ".claude/skills/task/SKILL.md".source = ./ogham/SKILL.md;
+              ".claude/ogham.json".source = settingsFormat.generate "claude-ogham.json" cfg.settings;
+            };
+          }
+          # Modules that load ogham without Claude Code, such as its test, lack this option.
+          (lib.optionalAttrs (options.programs ? claude) {
+            programs.claude.settings = {
+              hooks = lib.genAttrs [ "SessionStart" "UserPromptSubmit" "Stop" "SessionEnd" ] (_: hook);
+              permissions.allow = [
+                "Skill(task)"
+                "Bash(ogham-claude:*)"
+              ];
+            };
+          })
+        ]
+      );
     };
 }
