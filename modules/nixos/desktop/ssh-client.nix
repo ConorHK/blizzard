@@ -59,6 +59,9 @@ topLevel: {
             ControlMaster auto
             ControlPath ~/.ssh/master-%r@%n:%p
             ControlPersist 10m
+            # A dead link would otherwise leave the master hung and block every new session.
+            ServerAliveInterval 15
+            ServerAliveCountMax 3
         ''
       );
     };
