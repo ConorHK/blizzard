@@ -2,6 +2,8 @@
 let
   inherit (config.flake.lib) base16Scheme fonts;
   c = base16Scheme;
+  # Fish reads a bare # as the start of a comment.
+  hex = lib.mapAttrs (_: lib.removePrefix "#") c;
 
   # The 22-colour base16 terminal palette, indexed by colour number.
   palette = with c; [
@@ -70,10 +72,10 @@ in
     # The escape codes garble tmux and zellij.
     wrappers.fish.extraConfig = ''
       if test -z "$TMUX"; and test -z "$ZELLIJ"
-      ${paintPalette}          set -g fish_color_autosuggestion ${c.base03}
+      ${paintPalette}          set -g fish_color_autosuggestion ${hex.base03}
           set -g fish_color_cancel -r
           set -g fish_color_command green
-          set -g fish_color_comment ${c.base03}
+          set -g fish_color_comment ${hex.base03}
           set -g fish_color_cwd green
           set -g fish_color_cwd_root red
           set -g fish_color_end brblack
@@ -84,11 +86,11 @@ in
           set -g fish_color_match --background=brblue
           set -g fish_color_normal normal
           set -g fish_color_operator blue
-          set -g fish_color_param ${c.base04}
+          set -g fish_color_param ${hex.base04}
           set -g fish_color_quote yellow
           set -g fish_color_redirection cyan
-          set -g fish_color_search_match bryellow --background=${c.base02}
-          set -g fish_color_selection white --bold --background=${c.base02}
+          set -g fish_color_search_match bryellow --background=${hex.base02}
+          set -g fish_color_selection white --bold --background=${hex.base02}
           set -g fish_color_status red
           set -g fish_color_user brgreen
           set -g fish_color_valid_path --underline
