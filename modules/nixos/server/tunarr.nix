@@ -101,6 +101,7 @@ in
     in
     {
       environment.systemPackages = [ refresh ];
+      networking.firewall.allowedTCPPorts = [ port ];
 
       systemd = {
         # Tunarr fixes each lineup when built, so new videos air only after a rebuild.
@@ -135,7 +136,11 @@ in
       home-manager.users.containers.virtualisation.quadlet.containers.tunarr.containerConfig = {
         # renovate: datasource=docker depName=docker.io/chrisbenincasa/tunarr
         image = "docker.io/chrisbenincasa/tunarr:2026.11.3";
-        publishPorts = [ "127.0.0.1:${toString port}:8000" ];
+        publishPorts = [
+          "127.0.0.1:${toString port}:8000"
+          # LAN fallback for podgetv when Tailscale is down.
+          "${config.networking.ipv4.address}:${toString port}:8000"
+        ];
         volumes = [
           "${dataDir}:/config/tunarr"
           # Same paths as Jellyfin, for direct file access.
