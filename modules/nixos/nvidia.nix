@@ -28,6 +28,6 @@
 
       hardware.nvidia-container-toolkit.enable = true;
 
-      environment.systemPackages = [ pkgs.nvtopPackages.nvidia ];
+      environment.systemPackages = [ pkgs.nvtop ];
     };
 }

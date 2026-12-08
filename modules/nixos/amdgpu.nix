@@ -15,7 +15,7 @@
       environment.systemPackages = [
         pkgs.clinfo
         pkgs.lact
-        pkgs.nvtopPackages.amd
+        pkgs.nvtop
       ];
 
       systemd.packages = [ pkgs.lact ];
