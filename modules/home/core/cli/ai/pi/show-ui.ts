@@ -76,8 +76,4 @@ export default function (pi: ExtensionAPI) {
 			return { content: [{ type: "text", text }], details: {} };
 		},
 	});
-	pi.on("session_shutdown", async (_event, ctx) => {
-		if (ctx.mode !== "tui") return;
-		await pi.exec("herdr-show", ["--clear"], { timeout: 5_000 }).catch(() => undefined);
-	});
 }

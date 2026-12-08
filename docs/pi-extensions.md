@@ -89,8 +89,8 @@ shapes exist.
   `programs.pi.extensions.bash-highlight = ./bash-highlight.ts;`
   ([`pi-bash-highlight.nix`](../modules/home/core/cli/ai/pi/pi-bash-highlight.nix)).
 
-`workspace-guard`, `tab-name` and `show-ui` are thin adapters over
-`herdr-*` commands that Claude Code shares; see
+`ai-hooks` runs the hooks pi shares with Claude Code, and `show-ui` is a
+thin adapter over `herdr-show`; see [ai.md](ai.md) and
 [herdr-agents.md](herdr-agents.md).
 
 A local extension that needs an npm dependency can still use the builder.

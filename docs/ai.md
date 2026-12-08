@@ -8,7 +8,7 @@ A downstream flake sets the same options and gets the same features.
 
 | Piece | Source | Role |
 |---|---|---|
-| Shared setup | [`shared.nix`](../modules/home/core/cli/ai/shared.nix), [`skills.nix`](../modules/home/core/cli/ai/skills.nix), [`ai.nix`](../modules/home/core/cli/ai/ai.nix) | `programs.ai`: rules, env, MCP servers and skills for every harness; this repo's own rules and defaults |
+| Shared setup | [`shared.nix`](../modules/home/core/cli/ai/shared.nix), [`hooks.nix`](../modules/home/core/cli/ai/hooks.nix), [`skills.nix`](../modules/home/core/cli/ai/skills.nix), [`ai.nix`](../modules/home/core/cli/ai/ai.nix) | `programs.ai`: rules, env, MCP servers, hooks and skills for every harness; this repo's own rules and defaults |
 | pi | [`pi/`](../modules/home/core/cli/ai/pi/) | `programs.pi`: settings, extensions, rules, the jail. See [pi-extensions.md](pi-extensions.md) |
 | Claude Code | [`claude/`](../modules/home/core/cli/ai/claude/) | `programs.claude`: settings, rules, commands, MCP servers |
 
@@ -25,6 +25,7 @@ harness module renders it in its own format:
 | `skills` | `~/.agents/skills` | `~/.claude/skills` |
 | `env` | Exported by the `pi` wrapper | `env` in `settings.json` |
 | `mcpServers` | Merged into `~/.pi/agent/mcp-adapter.json` | Merged into `~/.claude.json` |
+| `hooks` | Run by the `ai-hooks` extension | `hooks` in `settings.json` |
 
 A rule, an env var or a server for one harness alone goes in that harness's
 own option: `programs.pi.rules`, `programs.claude.rules`, `programs.pi.env`,
@@ -50,6 +51,59 @@ programs.ai.mcpServers.tickets = {
 - `pi` and `claude` hold fields for one harness. They win over the shared
   ones, so a server can start with other arguments in one harness.
 
+## Hooks
+
+A hook is a command that runs at an event of a session. Both harnesses run
+the same command, with Claude Code's hook protocol as the contract: the event
+arrives as JSON on stdin, and the reply, if any, is JSON on stdout.
+
+```nix
+programs.ai.hooks.PreToolUse = [
+  { matcher = "Bash|mcp__.*"; command = "my-guard"; }
+];
+```
+
+| Event | Runs | pi event behind it |
+|---|---|---|
+| `SessionStart` | When a session starts, resumes or is cleared | `session_start`, except a reload |
+| `UserPromptSubmit` | When the user sends a prompt | `input`, except what an extension sends |
+| `PreToolUse` | Before a tool runs; may refuse the call | `tool_call` |
+| `PostToolUse` | After a tool ran | `tool_result` |
+| `Stop` | When the model is done and nothing was interrupted | `agent_settled` |
+| `SessionEnd` | When the session ends | `session_shutdown`, except a reload |
+
+Each entry has a `command` and four optional fields:
+
+- `matcher`: a pattern the whole tool name must match, for the tool events.
+  Names are Claude Code's. In pi, `bash` is `Bash`, and a call through
+  pi-mcp-adapter is `mcp__<server>__<tool>`, so one matcher serves both.
+- `interactive`: run only in a session a person sits at. A print run and a
+  subagent borrow the terminal of whatever started them, so a hook that
+  labels or draws on the terminal sets this.
+- `async`: start the hook and do not wait for it.
+- `timeout`: seconds before the hook is stopped.
+
+What a hook can say back:
+
+- `systemMessage`: shown to the user.
+- `hookSpecificOutput.additionalContext`: given to the model. From the
+  session and prompt events, plain text on stdout counts as this too. pi adds
+  it as a hidden message when the next run starts.
+- `hookSpecificOutput.permissionDecision = "deny"` from `PreToolUse`, with
+  `permissionDecisionReason`: the call does not run and the model is told why.
+
+A hook that fails, hangs or prints something else decides nothing, in both
+harnesses. `AI_HARNESS` is `pi` or `claude`, for the rare hook that must
+know. Every hook gets `permission_mode`; pi asks for no permission, so there
+it is always `auto`.
+
+[`pi-adapter.ts`](../modules/home/core/cli/ai/hooks/pi-adapter.ts) is the pi
+side. It reads the hooks from `~/.pi/agent/ai-hooks.json` and registers a
+handler only for the events that have one.
+
+Events only Claude Code has (`WorktreeCreate`, `Notification`) go in
+`programs.claude.settings.hooks`.
+
 ## Claude Code
 
 `programs.claude.settings` is `~/.claude/settings.json`. Any module may set
@@ -73,15 +127,12 @@ The module's own part gives every Claude Code home:
 
 | Setting | Does |
 |---|---|
-| SessionStart hooks | Label the herdr-core terminal with the session; warn about other agents in the checkout |
-| UserPromptSubmit hook | Name the Herdr tab after the first prompt |
-| SessionEnd hook | Clear the canvas sidebar |
 | WorktreeCreate, WorktreeRemove hooks | EnterWorktree makes a jj workspace under `~/.herdr/workspaces/<repo>/` in a jj repo, a git worktree elsewhere |
 | Status line | Model, effort, context use, plan limits |
 | `CLAUDE_CODE_PLUGIN_DIRS` | The sudo-ssh plugin |
 
-The Herdr hooks call `herdr-*` commands and do nothing on a host without
-them; see [herdr-agents.md](herdr-agents.md).
+The hooks it shares with pi arrive from `programs.ai.hooks`; the Herdr ones
+are in [herdr-agents.md](herdr-agents.md).
 
 The other options:
 
@@ -101,8 +152,10 @@ where a link would stop the activation.
 
 ## Adding a feature
 
-A feature that both harnesses can have is one command that does the work,
-plus the thinnest adapter each harness needs: a hook entry in
-`programs.claude.settings`, an extension in `programs.pi`. The ogham module
-does this: it sets its Claude Code hooks itself when
-`programs.ogham.claude.enable` is on, and the pi extension is its twin.
+A feature that fits the hook events is one command in `programs.ai.hooks`,
+and both harnesses have it. The Herdr glue works this way.
+
+A feature that needs more of one harness stays a pair: one command that does
+the work, a hook entry in `programs.claude.settings` and an extension in
+`programs.pi`. Ogham is a pair, since its pi side opens dialogs and reads the
+session's branch, which a hook cannot.
