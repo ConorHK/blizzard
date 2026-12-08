@@ -22,7 +22,7 @@ in
         serviceConfig.MemoryMax = "2G";
         containerConfig = {
           # renovate: datasource=docker depName=ghcr.io/home-assistant/home-assistant
-          image = "ghcr.io/home-assistant/home-assistant:2026.12.0";
+          image = "ghcr.io/home-assistant/home-assistant:2026.12.1";
           volumes = [
             "${dataDir}:/config"
             "/etc/localtime:/etc/localtime:ro"
