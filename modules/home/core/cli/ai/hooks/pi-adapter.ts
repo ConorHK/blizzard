@@ -18,6 +18,9 @@ interface Hook {
 }
 
 interface Reply {
+	/** False from UserPromptSubmit: the prompt stays in the conversation and starts no run. */
+	continue?: boolean;
+	stopReason?: string;
 	systemMessage?: string;
 	hookSpecificOutput?: { additionalContext?: string; permissionDecision?: string; permissionDecisionReason?: string };
 }
@@ -148,8 +151,15 @@ export default function aiHooks(pi: ExtensionAPI) {
 	if (has("UserPromptSubmit")) {
 		pi.on("input", async (event, ctx) => {
 			// What an extension sends is not something the user typed.
-			if (event.source !== "extension") take(ctx, await fire("UserPromptSubmit", ctx, { prompt: event.text }));
-			return { action: "continue" };
+			if (event.source === "extension") return { action: "continue" };
+			const replies = await fire("UserPromptSubmit", ctx, { prompt: event.text });
+			take(ctx, replies);
+			const stopped = replies.find((reply) => reply.continue === false);
+			if (!stopped) return { action: "continue" };
+			// As in Claude Code, the model reads the prompt when the next run starts.
+			pi.sendMessage({ customType: "ai-hooks-prompt", content: event.text, display: true }, { triggerTurn: false });
+			if (stopped.stopReason && ctx.hasUI) ctx.ui.notify(stopped.stopReason, "info");
+			return { action: "handled" };
 		});
 	}
 	if (has("SessionStart") || has("UserPromptSubmit") || has("PostToolUse") || has("Stop")) {

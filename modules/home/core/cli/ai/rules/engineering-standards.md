@@ -120,6 +120,21 @@ restate the exact scope in one line and wait for explicit confirmation.
 - After an authorized deletion, report what changed and prove untouched paths
   are untouched.
 
+## Notes to Other Sessions Start With FYI
+
+`hc send` types into another agent's session and starts a run there, which
+pushes that agent's last answer off its user's screen. When the other session
+only needs to know something (progress, a decision, a file you changed, an
+acknowledgement), start the text with `FYI:`:
+
+```bash
+hc send t7 "FYI: main moved to abc123; rebase before you push."
+```
+
+The receiving session keeps the note in its conversation and starts no run.
+Leave `FYI:` off only when the other session must act or answer. Do not reply
+to a note you receive.
+
 ## Investigations Must Cite Sources
 
 Every factual claim in an investigation, debugging writeup, or root-cause analysis MUST link to the primary source it rests on. An unsourced claim is untrusted and forces the reader to find the evidence again, which wastes time and tokens.

@@ -64,7 +64,7 @@
             # One definition, two renderings.
             jq -e '.PreToolUse == [{"command": "guard --strict", "matcher": "Bash|mcp__.*", "timeout": 5}]' "$manifest"
             jq -e '.PostToolUse == [{"command": "after", "async": true}]' "$manifest"
-            jq -e '[.SessionStart[].interactive] == [true, true] and (.UserPromptSubmit | length) == 1 and (.SessionEnd | length) == 1' "$manifest"
+            jq -e '[.SessionStart[].interactive] == [true, true] and [.UserPromptSubmit[].interactive] == [true, true] and (.SessionEnd | length) == 1' "$manifest"
             settings=$(grep -o '/nix/store/[^ ]*-claude-settings.json' <<<"$claude")
             jq -e '.hooks.PreToolUse == [{"matcher": "Bash|mcp__.*", "hooks": [{"type": "command", "command": "export AI_HARNESS=claude; guard --strict", "timeout": 5}]}]' "$settings"
             jq -e '.hooks.PostToolUse[0].hooks[0] == {"type": "command", "command": "export AI_HARNESS=claude; after", "async": true}' "$settings"
@@ -83,6 +83,12 @@
             CLAUDE_CODE_ENTRYPOINT=sdk-cli sh -c "$byClaude" <<<"$event"
             HC_TERMINAL_ID= AI_HARNESS=pi "$label" <<<"$event"
             printf 'label t7 pi.session=/sessions/abc.jsonl\nlabel t7 claude.session=abc\n' | cmp - hc.log
+
+            # The note hook as packaged: only a note keeps the run from starting.
+            note=$(jq -r '.UserPromptSubmit[0].command' "$manifest")
+            prompt() { jq -n --arg prompt "$1" '{prompt: $prompt}' | "$note"; }
+            prompt '<hc from="t7 review">FYI: main moved</hc>' | jq -e '. == {continue: false, stopReason: "Note from t7 review kept, no run started."}'
+            [ -z "$(prompt '<hc from="t7 review">Review x.rs</hc>')" ]
             touch $out
           '';
     };

@@ -14,6 +14,7 @@ pi's ai-hooks adapter --+
 |---|---|---|
 | `ai-session-label` | SessionStart | Labels the herdr-core terminal with the session (`pi.session`, `claude.session`), so `herdr-resume` can reopen it |
 | `ai-workspace-guard` | SessionStart | Runs `herdr-workspace-guard <folder>`: tells the user and the model about other live agents in the same jj workspace or git worktree |
+| `ai-hc-note` | UserPromptSubmit | Keeps a note another agent sent with `hc send` (text that starts with `FYI:`) in the conversation without starting a run |
 | `ai-tab-name` | UserPromptSubmit | Runs `herdr-tab-name <session> <prompt>`: names a default-named tab after the first prompt, once per session |
 | `ai-canvas-clear` | SessionEnd | Runs `herdr-show --clear`: empties the canvas sidebar |
 
@@ -29,7 +30,13 @@ Drawing a page is not a hook: pi has the `show_ui` tool and Claude Code the
 ## Rules the commands keep
 
 - Subagents and print runs inherit `HC_TERMINAL_ID` but own no terminal. The
-  four hooks are `interactive`, so they run only in a session a person sits at.
+  five hooks are `interactive`, so they run only in a session a person sits at.
+- `ai-hc-note` stops a prompt only when hc tagged it as another agent's
+  (`<hc from="t7 name">`) and its text starts with `FYI:`. The note shows in
+  the chat and the model reads it at the next run, so the last answer stays
+  the last thing on screen. A note that lands during a run restarts nothing:
+  pi adds it to that run after the current step, Claude Code after the run.
+  The shared rules tell agents to mark such messages.
 - `herdr-tab-name` names a tab only while it has a default name: its number,
   "Claude Code", or pi's title. A name the user set stays. The label
   `herdr.named=<session>` on the terminal stops a second run.

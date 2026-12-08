@@ -91,6 +91,9 @@ What a hook can say back:
   it as a hidden message when the next run starts.
 - `hookSpecificOutput.permissionDecision = "deny"` from `PreToolUse`, with
   `permissionDecisionReason`: the call does not run and the model is told why.
+- `continue = false` from `UserPromptSubmit`, with `stopReason`: the prompt
+  joins the conversation but starts no run, and the user is shown the reason.
+  The model reads the prompt when the next run starts.
 
 A hook that fails, hangs or prints something else decides nothing, in both
 harnesses. `AI_HARNESS` is `pi` or `claude`, for the rare hook that must

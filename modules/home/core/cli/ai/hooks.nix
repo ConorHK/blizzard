@@ -71,7 +71,7 @@ in
           runtimeInputs = [ pkgs.jq ];
           text = builtins.readFile ./hooks/${name}.sh;
         };
-      # These call hc and the herdr-* commands from PATH, and do nothing on a host without them.
+      # These call hc and the herdr-* commands from PATH or read what hc types, and do nothing on a host without them.
       herdr = name: {
         command = lib.getExe (script name);
         interactive = true;
@@ -94,7 +94,10 @@ in
               (herdr "session-label")
               (herdr "workspace-guard")
             ];
-            UserPromptSubmit = [ (herdr "tab-name") ];
+            UserPromptSubmit = [
+              (herdr "hc-note")
+              (herdr "tab-name")
+            ];
             SessionEnd = [ (herdr "canvas-clear") ];
           };
           claude.settings.hooks = lib.mapAttrs (_: map claudeHook) set;

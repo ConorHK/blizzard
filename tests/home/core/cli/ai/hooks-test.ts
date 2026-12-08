@@ -40,7 +40,9 @@ function world(hooks: (log: (name: string) => string) => object) {
 function load(agent: string, mode = "tui") {
 	process.env.PI_CODING_AGENT_DIR = agent;
 	const handlers = new Map<string, (event: object, ctx: object) => Promise<unknown>>();
-	aiHooks({ on: (event: string, handler: never) => handlers.set(event, handler) } as never);
+	const sent: [{ content: string }, object][] = [];
+	const on = (event: string, handler: never) => handlers.set(event, handler);
+	aiHooks({ on, sendMessage: (message: { content: string }, options: object) => sent.push([message, options]) } as never);
 	const notes: string[] = [];
 	const branch = [
 		{ type: "message", message: { role: "user", content: "fix it" } },
@@ -55,7 +57,7 @@ function load(agent: string, mode = "tui") {
 		ui: { notify: (text: string) => notes.push(text) },
 	};
 	const emit = (event: string, fields: object = {}) => handlers.get(event)?.(fields, ctx);
-	return { handlers, notes, emit };
+	return { handlers, notes, sent, emit };
 }
 
 test("session and prompt hooks reach the user and the model", async () => {
@@ -95,6 +97,42 @@ test("session and prompt hooks reach the user and the model", async () => {
 	await headless.emit("session_start", { reason: "startup" });
 	assert.deepEqual(w.calls().map(([name]) => name), ["start"]);
 	assert.deepEqual(headless.notes, []);
+});
+
+test("a prompt hook can keep a prompt from starting a run", async () => {
+	const w = world((log) => ({ UserPromptSubmit: [{ command: log("gate") }, { command: log("other") }] }));
+	w.reply("gate", { continue: false, stopReason: "not now" });
+	w.reply("other", "context C");
+	const pi = load(w.agent);
+
+	// The prompt joins the conversation, and the user is told why nothing runs.
+	assert.deepEqual(await pi.emit("input", { source: "interactive", text: "fix it" }), { action: "handled" });
+	assert.deepEqual(pi.sent, [[{ customType: "ai-hooks-prompt", content: "fix it", display: true }, { triggerTurn: false }]]);
+	assert.deepEqual(pi.notes, ["not now"]);
+
+	w.reply("gate", {});
+	assert.deepEqual(await pi.emit("input", { source: "interactive", text: "fix it" }), { action: "continue" });
+	assert.equal(pi.sent.length, 1);
+});
+
+test("a note from another agent starts no run", async () => {
+	const w = world(() => ({ UserPromptSubmit: [{ command: `bash ${path.resolve("hooks/hc-note.sh")}` }] }));
+	process.env.HC_TERMINAL_ID = "t1";
+	const pi = load(w.agent);
+	const send = (text: string) => pi.emit("input", { source: "interactive", text });
+	const notes = ['<hc from="t7 review">FYI: main moved to abc123</hc>', '<hc from="vps/t9 web" reach="hc send t9 when done or stuck">fyi: tests\n  pass </hc>\n'];
+
+	for (const note of notes) assert.deepEqual(await send(note), { action: "handled" });
+	assert.deepEqual(pi.sent.map(([message]) => message.content), notes);
+	assert.deepEqual(pi.notes, ["Note from t7 review kept, no run started.", "Note from vps/t9 web kept, no run started."]);
+
+	// A request from another agent, hc's own reports and a person's prompt are no notes.
+	const prompts = ['<hc from="t7 review">Review x.rs. FYI: it is long</hc>', "<hc>t4 ci exited (exit 0). Read: hc read t4</hc>", "FYI: I renamed the file"];
+	for (const prompt of prompts) assert.deepEqual(await send(prompt), { action: "continue" });
+	// hc types into its own terminals only.
+	delete process.env.HC_TERMINAL_ID;
+	assert.deepEqual(await send(notes[0]), { action: "continue" });
+	assert.equal(pi.sent.length, 2);
 });
 
 test("tool hooks see Claude Code's tool names and can refuse a call", async () => {
@@ -160,6 +198,16 @@ test("only events with hooks get a handler, and a slow hook holds nothing up", a
 	assert.deepEqual([...load(path.join(w.dir, "missing")).handlers.keys()], []);
 });
 
+/** One print run of the real pi with the adapter and the test model; returns what it printed. */
+function realPi(w: { dir: string; agent: string }, args: string[], vars: Record<string, string> = {}): string {
+	const base = ["--offline", "-ne", "-ns", "-np", "-nc", "--no-themes", "--model", "fake/echo"];
+	base.push("-e", path.resolve("fake-provider.ts"), "-e", path.resolve("hooks/pi-adapter.ts"));
+	const env = { PATH: process.env.PATH, HOME: w.dir, PI_CODING_AGENT_DIR: w.agent, ...vars };
+	const result = spawnSync(process.env.PI_BIN as string, [...base, ...args], { cwd: w.dir, env, encoding: "utf8", timeout: 120_000 });
+	assert.equal(result.status, 0, result.stderr);
+	return result.stdout.trim();
+}
+
 test("real pi runs the hooks", { skip: !process.env.PI_BIN }, () => {
 	const w = world((log) => ({
 		SessionStart: [{ command: log("start") }],
@@ -171,14 +219,7 @@ test("real pi runs the hooks", { skip: !process.env.PI_BIN }, () => {
 	}));
 	w.reply("start", { hookSpecificOutput: { hookEventName: "SessionStart", additionalContext: "HOOK-CONTEXT from the start hook" } });
 	const ran = path.join(w.dir, "ran");
-	const run = () => {
-		const args = ["--no-session", "--offline", "-ne", "-ns", "-np", "-nc", "--no-themes"];
-		args.push("-e", path.resolve("fake-provider.ts"), "-e", path.resolve("hooks/pi-adapter.ts"), "--model", "fake/echo", "-p", "go");
-		const env = { PATH: process.env.PATH, HOME: w.dir, PI_CODING_AGENT_DIR: w.agent, FAKE_BASH: `touch ${ran}` };
-		const result = spawnSync(process.env.PI_BIN as string, args, { cwd: w.dir, env, encoding: "utf8", timeout: 120_000 });
-		assert.equal(result.status, 0, result.stderr);
-		return result.stdout.trim();
-	};
+	const run = () => realPi(w, ["--no-session", "-p", "go"], { FAKE_BASH: `touch ${ran}` });
 
 	// The model sees the start hook's context, and the bash call passes the guard.
 	assert.equal(run(), "saw the hook's context");
@@ -199,4 +240,22 @@ test("real pi runs the hooks", { skip: !process.env.PI_BIN }, () => {
 	run();
 	assert.equal(existsSync(ran), false);
 	assert.deepEqual(w.calls().map(([name]) => name), ["start", "prompt", "guard", "stop", "end"]);
+});
+
+test("real pi starts no run for a note", { skip: !process.env.PI_BIN }, () => {
+	const w = world((log) => ({
+		UserPromptSubmit: [{ command: `bash ${path.resolve("hooks/hc-note.sh")}` }],
+		Stop: [{ command: log("stop") }],
+	}));
+	const session = ["--session-dir", path.join(w.dir, "sessions"), "--session-id", "0b4e4c1e-2f0a-4c57-9a55-1f2f6b6f3c11"];
+	const run = (prompt: string) => realPi(w, [...session, "-p", prompt], { HC_TERMINAL_ID: "t1" });
+
+	// pi writes a session to disk only once the model has replied.
+	assert.equal(run("go"), "no context");
+	w.calls();
+	assert.equal(run('<hc from="t7 review">FYI: HOOK-CONTEXT main moved</hc>'), "");
+	assert.deepEqual(w.calls(), []);
+	// The model reads the note when the session's next prompt starts a run.
+	assert.equal(run("go"), "saw the hook's context");
+	assert.deepEqual(w.calls().map(([name]) => name), ["stop"]);
 });
