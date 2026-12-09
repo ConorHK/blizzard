@@ -4,7 +4,7 @@
   "dependencies": {
     "pi-ask-user": "0.17.2",
     "pi-btw": "0.9.0",
-    "pi-claude-bridge": "0.13.2",
+    "pi-claude-bridge": "0.13.3",
     "pi-hermes-memory": "0.11.0",
     "pi-mcp-adapter": "7.0.1",
     "pi-messenger": "0.15.2",
