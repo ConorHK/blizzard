@@ -6,10 +6,21 @@ Canonical source: `~/repositories/blizzard/modules/home/core/cli/ai/rules/engine
 
 Do not store user preferences in agent memory. Write them in this file.
 
-## Match the Repo's VCS
+## Use jj in Every Repo
 
-If the repo has a `.jj` directory, commit with jj (`jj describe`, `jj new`); do
-not shell out to git for local commits. Otherwise use git.
+Commit with jj (`jj describe`, `jj new`); do not shell out to git for local
+commits.
+
+Before the first edit in a Git repo with no `.jj` directory, make it a jj repo:
+
+1. Run `jj git init` at the repo root. It keeps `.git` and adds `.jj` beside it.
+2. Track the remote with the `jj bookmark track` command that step 1 prints as
+   a hint, such as `jj bookmark track main@origin`.
+3. If step 1 prints no hint, run `jj bookmark list --all-remotes` and track the
+   remote's default branch the same way. A repo with no remote has nothing to
+   track.
+
+Skip this when you only read the repo.
 
 ### Parallel Work in jj: Workspaces
 
