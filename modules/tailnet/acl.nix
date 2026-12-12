@@ -207,7 +207,7 @@ let
       # wg gateway: phone traffic leaves as leprechaun.
       {
         src = [ "100.91.205.65" ];
-        dst = [ "100.92.172.125" ];
+        dst = [ addresses.sluagh ];
         ip = [ "tcp:22" ];
       }
       # wg gateway: phone https to puca and bananach.
