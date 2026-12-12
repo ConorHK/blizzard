@@ -146,7 +146,13 @@ topLevel: {
             user = "greeter";
           };
           initial_session = {
-            command = "${hyprland}/bin/start-hyprland --path ${lib.getExe hyprland}";
+            # Exiting hands over to the password greeter.
+            command = toString (
+              pkgs.writeShellScript "initial-session" ''
+                [ -e ${config.blizzard.lockdown.flag} ] && exit 0
+                exec ${hyprland}/bin/start-hyprland --path ${lib.getExe hyprland}
+              ''
+            );
             user = "goose";
           };
         };

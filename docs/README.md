@@ -13,6 +13,7 @@ see [AGENTS.md](../AGENTS.md).
 | [secrets.md](secrets.md) | agenix-rekey, the YubiKey, adding secrets and hosts |
 | [tailnet.md](tailnet.md) | The Tailscale policy in Nix, `acl-sync`, derived grants |
 | [monitoring.md](monitoring.md) | `monitoringChecks`, the coverage rule, maintenance windows |
+| [lockdown.md](lockdown.md) | Locking a host down from the ntfy login alert |
 | [metrics.md](metrics.md) | Prometheus, exporters, resource alerts through ntfy |
 | [wrappers.md](wrappers.md) | Programs wrapped with their config, installing them, leaving Home Manager |
 | [ai.md](ai.md) | One setup for pi and Claude Code: `programs.ai`, `programs.claude`, how a feature reaches both |

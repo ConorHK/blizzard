@@ -9,13 +9,46 @@
         server = pkgs.writeText "fake-ntfy.py" ''
           import http.server
           import json
+          import threading
+          import urllib.parse
 
           LOG = "/var/lib/fake-ntfy/posts.jsonl"
+          topics = {}
+          changed = threading.Condition()
 
 
           class Handler(http.server.BaseHTTPRequestHandler):
+              def do_GET(self):
+                  url = urllib.parse.urlparse(self.path)
+                  topic = url.path.strip("/").removesuffix("/json")
+                  since = urllib.parse.parse_qs(url.query).get("since", [None])[0]
+                  with changed:
+                      sent = len(topics.get(topic, []))
+                      if since is not None:
+                          ids = [m["id"] for m in topics.get(topic, [])]
+                          sent = ids.index(since) + 1 if since in ids else 0
+                  self.send_response(200)
+                  self.end_headers()
+                  while True:
+                      with changed:
+                          changed.wait_for(lambda: len(topics.get(topic, [])) > sent)
+                          new = topics[topic][sent:]
+                      for message in new:
+                          self.wfile.write((json.dumps(message) + "\n").encode())
+                      self.wfile.flush()
+                      sent += len(new)
+
               def do_POST(self):
                   body = self.rfile.read(int(self.headers["Content-Length"]))
+                  topic = self.path.strip("/")
+                  if topic:
+                      with changed:
+                          queue = topics.setdefault(topic, [])
+                          queue.append({"id": f"m{len(queue)}", "event": "message", "message": body.decode()})
+                          changed.notify_all()
+                      self.send_response(200)
+                      self.end_headers()
+                      return
                   try:
                       parsed = json.loads(body)
                   except ValueError:
@@ -34,7 +67,7 @@
                   pass
 
 
-          http.server.HTTPServer(("127.0.0.1", 8080), Handler).serve_forever()
+          http.server.ThreadingHTTPServer(("127.0.0.1", 8080), Handler).serve_forever()
         '';
       in
       {

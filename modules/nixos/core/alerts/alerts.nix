@@ -59,7 +59,7 @@ _: {
         send = lib.mkOption {
           type = lib.types.package;
           readOnly = true;
-          description = "alert-send <title> <message> [priority] [comma-tags] — queues an alert for the ntfy security topic and tries to deliver it. ALERT_HOST overrides the hostname in the title.";
+          description = "alert-send <title> <message> [priority] [comma-tags] — queues an alert for the ntfy security topic and tries to deliver it. ALERT_HOST overrides the hostname in the title. ALERT_ACTION=lockdown or unlock adds that button for this host.";
         };
 
         endpoint = lib.mkOption {
@@ -129,13 +129,23 @@ _: {
             # shellcheck source=/dev/null
             . "''${ALERT_TOPIC_FILE:-${cfg.topicFile}}"
 
+            # The button names this host even when ALERT_HOST relays for another.
+            actions=$(jq -n \
+              --arg action "''${ALERT_ACTION:-}" \
+              --arg url "${cfg.endpoint}/$NTFY_TOPIC-lockdown" \
+              --arg host "${config.networking.hostName}" \
+              '{lockdown: "Lock down", unlock: "Unlock"}[$action] as $label
+               | if $label then [{action: "http", label: $label, url: $url, method: "POST", body: "\($action) \($host)", clear: true}] else [] end')
+
             payload=$(jq -n \
               --arg topic "$NTFY_TOPIC" \
               --arg title "''${ALERT_HOST:-${config.networking.hostName}}: $title" \
               --arg message "$message" \
               --argjson priority "$priority" \
               --arg tags "$tags" \
-              '{topic: $topic, title: $title, message: $message, priority: $priority, tags: ($tags | split(","))}')
+              --argjson actions "$actions" \
+              '{topic: $topic, title: $title, message: $message, priority: $priority, tags: ($tags | split(","))}
+               + if $actions == [] then {} else {actions: $actions} end')
 
             # Spooled under a name the drain ignores, then renamed, so an alert
             # outlives an outage or a reboot and is never read half-written.

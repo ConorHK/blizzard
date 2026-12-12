@@ -6,6 +6,7 @@
 
     agenix
     hardening
+    lockdown
     alerts
     alerts-secret
     disk-alerts

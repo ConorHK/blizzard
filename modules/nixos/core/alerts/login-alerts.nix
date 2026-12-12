@@ -53,7 +53,7 @@ _: {
               echo "rate limit reached, suppressed: $2"
               return
             fi
-            alert-send "$1" "$2" 4 key || echo "alert-send failed for: $2"
+            ALERT_ACTION=lockdown alert-send "$1" "$2" 4 key || echo "alert-send failed for: $2"
           }
 
           # A session that has already ended reports nothing, so every caller
