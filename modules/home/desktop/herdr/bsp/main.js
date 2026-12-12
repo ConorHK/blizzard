@@ -1,15 +1,23 @@
-// Splits the focused pane dwindle style: right at even depth, down at odd.
+// Splits the focused pane along its longer side, or dwindle style by depth when its size is unknown.
 // Opened by mod.open:bsp as an invisible popup that closes itself.
 
 import { View, div } from "gpui-kit";
-import { closeOverlay, focused, panes, props, run, setShared, shared } from "herdr";
+import { closeOverlay, focused, panes, props, run, setShared, shared, terminals } from "herdr";
 
 const KEY = "bsp.depth";
+// A terminal cell is about twice as tall as it is wide.
+const CELL_ASPECT = 2;
 
 const tabPanes = (tab) =>
   panes()
     .filter((p) => p.tab === tab)
     .map((p) => p.pane);
+
+function splitDirection(terminal, depth) {
+  const t = terminal && terminals().find((x) => x.address === terminal);
+  if (t?.cols > 0 && t?.rows > 0) return t.cols >= t.rows * CELL_ASPECT ? "right" : "down";
+  return depth % 2 ? "down" : "right";
+}
 
 export default class Bsp extends View {
   init(_props, cx) {
@@ -18,7 +26,7 @@ export default class Bsp extends View {
     const depths = shared(KEY) ?? {};
     const depth = depths[f.pane] ?? 0;
     this.split = { pane: f.pane, tab: f.tab, depth: depth + 1, before: new Set(tabPanes(f.tab)) };
-    run("pane.split", { pane: f.pane, direction: depth % 2 ? "down" : "right" });
+    run("pane.split", { pane: f.pane, direction: splitDirection(f.terminal, depth) });
     this.record();
     // The new pane can show up a frame later, so retry before giving up.
     this.retry = cx.timer.every(50, () => this.record());
