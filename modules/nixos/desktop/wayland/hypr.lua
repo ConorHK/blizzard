@@ -116,7 +116,7 @@ hl.window_rule({
 hl.window_rule({ match = { title = "^(File Upload)" }, float = true })
 hl.window_rule({ match = { title = "^(File Upload)" }, center = true })
 hl.window_rule({ match = { class = "^(firefox)$", title = "^(Picture-in-Picture)$" }, float = true })
-hl.window_rule({ match = { class = "^(steam)$", initial_title = "^(Friends List)$" }, float = true })
+hl.window_rule({ match = { class = "^(steam)$", initial_title = "negative:^(Steam)$" }, float = true })
 hl.window_rule({ match = { class = "com.saivert.pwvucontrol" }, float = true })
 hl.window_rule({ match = { class = "com.saivert.pwvucontrol" }, center = true })
 
