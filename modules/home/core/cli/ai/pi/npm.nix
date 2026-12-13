@@ -34,7 +34,6 @@ in
     {
       # Deps the package never loads here.
       prune ? [ ],
-      stdenv ? pkgs.stdenvNoCC,
       ...
     }@args:
     let
@@ -115,7 +114,7 @@ in
     ) "pi-extensions lock is stale; rerun npm in npm/";
     assert lib.assertMsg (lib.allUnique targets)
       "pi-extensions lock: ${name} has two packages at one path; nest one by hand";
-    stdenv.mkDerivation (
+    pkgs.stdenvNoCC.mkDerivation (
       {
         pname = baseNameOf name;
         inherit (entries.${root}) version;
@@ -133,9 +132,6 @@ in
           runHook postInstall
         '';
       }
-      // removeAttrs args [
-        "prune"
-        "stdenv"
-      ]
+      // removeAttrs args [ "prune" ]
     );
 }
