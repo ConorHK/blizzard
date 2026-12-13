@@ -48,11 +48,8 @@ It fails eval in two cases.
   is stale".
 - When two packages land at one path. Re-nest one by hand.
 
-Extra arguments pass through to `mkDerivation`. Use that for native
-modules. [`pi-hermes-memory.nix`](../modules/home/core/cli/ai/pi/pi-hermes-memory.nix)
-keeps one `better-sqlite3` prebuild and runs `autoPatchelfHook` on Linux.
-
-`postInstall` also patches upstream source.
+Extra arguments pass through to `mkDerivation`. A `postInstall` can patch
+upstream source.
 [`pi-tool-display.nix`](../modules/home/core/cli/ai/pi/pi-tool-display.nix)
 turns off the bash spinner. In regular TUI mode, pi reprints the whole
 transcript when a line above the screen changes, and the spinner changed
