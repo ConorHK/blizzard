@@ -210,6 +210,15 @@ let
         dst = [ addresses.sluagh ];
         ip = [ "tcp:22" ];
       }
+      # ncps binary cache on leprechaun.
+      {
+        src = [
+          addresses.puca
+          addresses.sluagh
+        ];
+        dst = [ addresses.leprechaun ];
+        ip = tcp [ 8501 ];
+      }
       # wg gateway: phone https to puca and bananach.
       {
         src = [ addresses.leprechaun ];
@@ -260,7 +269,15 @@ let
       {
         src = "puca";
         proto = "tcp";
-        accept = [ "leprechaun:10300" ];
+        accept = [
+          "leprechaun:10300"
+          "leprechaun:8501"
+        ];
+      }
+      {
+        src = "sluagh";
+        proto = "tcp";
+        accept = [ "leprechaun:8501" ];
       }
       {
         src = "leprechaun";
