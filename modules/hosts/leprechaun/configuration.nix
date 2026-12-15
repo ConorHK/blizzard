@@ -183,7 +183,6 @@
           dates = lib.mkForce "daily";
         };
         settings = {
-          eval-cores = lib.mkForce 2;
           max-jobs = lib.mkForce 2;
           cores = 2;
           min-free = lib.mkForce 10737418240; # 10 GB

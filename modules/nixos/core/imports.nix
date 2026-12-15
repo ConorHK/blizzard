@@ -10,7 +10,6 @@
     alerts
     alerts-secret
     disk-alerts
-    determinate-nix
     login-alerts
     metrics-exporters
     network

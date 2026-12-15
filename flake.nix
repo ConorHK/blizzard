@@ -13,7 +13,6 @@
     };
     crash.inputs.nixpkgs.follows = "nixpkgs";
     crash.url = "github:RGBCube/crash";
-    determinate.url = "https://flakehub.com/f/DeterminateSystems/determinate/*";
     disko.inputs.nixpkgs.follows = "nixpkgs";
     disko.url = "github:nix-community/disko";
     flake-parts.inputs.nixpkgs-lib.follows = "nixpkgs";

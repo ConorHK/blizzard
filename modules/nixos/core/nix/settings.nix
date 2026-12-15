@@ -30,13 +30,6 @@
           "pipe-operators"
         ];
 
-        # --- Determinate Nix tuning -------------------------------------------
-        # Evaluate flakes without first copying the whole source tree into the
-        # store. Big win for a many-file dotfiles flake (fonts, images, facter
-        # JSON); the companion to `eval-cores` (parallel eval, set in
-        # determinate.nix). Requires Determinate Nix.
-        lazy-trees = true;
-
         # Never consult the online flake registry: this flake pins everything
         # and `nix.registry.nixpkgs` is set above, so resolution stays offline
         # and deterministic.
@@ -45,7 +38,6 @@
         # Default download buffer (64 MiB) overflows when substituting whole
         # system closures from Cachix, printing "download buffer is full".
         download-buffer-size = 268435456; # 256 MiB
-        # ----------------------------------------------------------------------
 
         max-jobs = "auto";
 
