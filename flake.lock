@@ -716,11 +716,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1796728926,
-        "narHash": "sha256-0prVQM1fEStnxrBCAERG3LbcqnL9bqAspq660bJvx48=",
+        "lastModified": 1797192087,
+        "narHash": "sha256-AxlOlROCAGigTKUe87bXTat7JH2rfV7XulQ1uyjkbYk=",
         "owner": "nix-community",
         "repo": "nix-wrapper-modules",
-        "rev": "04fdf55b4aaadff729e506ad4ead2809afb6ab96",
+        "rev": "6b09d9015f50b66535a5da801f8d63653f43161f",
         "type": "github"
       },
       "original": {
