@@ -2,8 +2,6 @@
 
 Applies to every edit and every response:
 
-- Function names: 4 words or fewer.
-- User-facing message strings: 10 words or fewer.
 - Write in the active voice.
 - No stage performances: no preamble, no flourish, no narrating the work before doing it.
 - When several words fit, pick the most common one.
@@ -14,6 +12,12 @@ Applies to every edit and every response:
 - Put anything the reader may copy (URLs, review IDs, build IDs, commands) in
   bullet points or code blocks, never in table cells. Table rows do not copy
   cleanly from the terminal.
+
+My defaults for code. Where a codebase has its own established convention,
+such as long descriptive test names or full-sentence error messages, match it:
+
+- Function names: 4 words or fewer.
+- User-facing message strings: 10 words or fewer.
 
 # Addressing the User
 

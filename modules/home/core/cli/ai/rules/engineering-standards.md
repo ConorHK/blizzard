@@ -78,7 +78,9 @@ there elsewhere.
 
 ## Code Comments Must Earn Their Stay
 
-Applies to every edit, in every language:
+My defaults, in every language. Where a codebase has its own established
+convention, such as a docstring on every public function, match its comment
+density and style:
 
 - Add a comment ONLY when it explains something the code cannot convey on its own, such as a non-obvious *why*, an external constraint, or a subtle invariant. If the code already says it, do not restate it.
 - Keep every comment to one sentence in simple words that carries the point.
@@ -89,8 +91,10 @@ When in doubt, delete the comment and let the code speak.
 
 ## Imports Go at the Top of the File
 
-Never put imports inside functions or methods. Put every import at module
-level, at the top of the file. This applies in every language.
+Put every import at module level, at the top of the file, not inside
+functions or methods. The exception is a codebase that defers an import on
+purpose, such as a lazy import that breaks a cycle or delays a heavy optional
+dependency: follow it there.
 
 ## Parse Formats With Existing Libraries
 
