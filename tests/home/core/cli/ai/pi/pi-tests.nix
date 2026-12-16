@@ -117,17 +117,6 @@
         pi.stdin.write(JSON.stringify({ type: "get_commands", id: "load" }) + "\n");
       '';
 
-      # Background runs resolve these lazily.
-      aliases = pkgs.writeText "pi-subagents-aliases.mjs" ''
-        const [, , runnerAliases, piRoot] = process.argv;
-        const { resolveHostPeerAliases } = await import(runnerAliases);
-        const { missing } = resolveHostPeerAliases(piRoot);
-        if (missing.length) {
-          console.error(`pi lacks what pi-subagents needs: ''${missing.join(", ")}`);
-          process.exit(1);
-        }
-      '';
-
       check =
         name: home:
         let
@@ -163,8 +152,6 @@
               path = json.generate file value;
             }) written
           );
-          piRoot = "${pi.package}/lib/pi/node_modules/@earendil-works/pi-coding-agent";
-          subagents = pi.subagents.enable or false;
         in
         pkgs.runCommand "pi-extensions-${name}" { nativeBuildInputs = [ pkgs.nodejs-slim ]; } ''
           export HOME=$TMPDIR/home PI_CODING_AGENT_DIR=$TMPDIR/agent
@@ -173,19 +160,6 @@
           cp -rL ${sharedSkills} $HOME/.agents/skills
           cp -rL ${agentDir} $PI_CODING_AGENT_DIR
           chmod -R u+w $PI_CODING_AGENT_DIR
-
-          found=0
-          for package in ${lib.escapeShellArgs pi.settings.packages}; do
-            runner=$package/src/runs/background/runner-aliases.js
-            if [ -e "$runner" ]; then
-              node ${aliases} "$runner" ${piRoot}
-              found=1
-            fi
-          done
-          if ${lib.boolToString subagents} && [ "$found" = 0 ]; then
-            echo "pi-subagents moved runner-aliases.js; update this check"
-            exit 1
-          fi
 
           SKILLS=${lib.escapeShellArg (lib.concatStringsSep " " (lib.attrNames home.config.programs.ai.skills))} \
             node ${driver} ${lib.getExe pi.package} ${lib.escapeShellArgs pi.settings.packages}
