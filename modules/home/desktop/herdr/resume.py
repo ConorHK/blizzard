@@ -145,7 +145,8 @@ def main() -> None:
                 out[address] = old
             continue
         agent = t.get("agent")
-        local = not t.get("machine")
+        # hc marks a remote terminal only by its address, "machine/id".
+        local = "/" not in address
         if old and info["pid"] != old["pid"] and agent not in AGENTS:
             if old.get("agent"):
                 if not resume(address, old):
