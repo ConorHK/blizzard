@@ -135,7 +135,7 @@ in
 
       home-manager.users.containers.virtualisation.quadlet.containers.tunarr.containerConfig = {
         # renovate: datasource=docker depName=docker.io/chrisbenincasa/tunarr
-        image = "docker.io/chrisbenincasa/tunarr:2026.12.0";
+        image = "docker.io/chrisbenincasa/tunarr:2026.12.1";
         publishPorts = [
           "127.0.0.1:${toString port}:8000"
           # LAN fallback for podgetv when Tailscale is down.
