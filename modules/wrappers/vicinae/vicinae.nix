@@ -1,3 +1,4 @@
+{ inputs, ... }:
 {
   flake.wrappers.vicinae =
     { pkgs, wlib, ... }:
@@ -11,10 +12,23 @@
 
         exec uwsm app -- "$@"
       '';
+      themes = pkgs.linkFarm "vicinae-themes" {
+        "vicinae/themes/blizzard.toml" = inputs.self.lib.themed pkgs ./blizzard.toml;
+      };
     in
     {
       imports = [ wlib.modules.default ];
       package = pkgs.vicinae;
+      # qt6ct hands Qt Quick its own font, which beats Vicinae's font setting.
+      unsetVar = [ "QT_QPA_PLATFORMTHEME" ];
+      # Vicinae finds themes under each XDG data dir.
+      prefixVar = [
+        [
+          "XDG_DATA_DIRS"
+          ":"
+          "${themes}"
+        ]
+      ];
       # Overrides leave settings.json to Vicinae, which writes its own changes there.
       env.VICINAE_OVERRIDES = pkgs.writeText "vicinae-overrides.json" (
 
@@ -27,8 +41,19 @@
           pop_to_root_on_close = true;
           close_on_focus_loss = true;
           escape_key_behavior = "navigate_back";
+          theme.dark.name = "blizzard";
+          font = {
+            # Distance-field rendering cannot draw bitmap fonts.
+            rendering = "native";
+            # Creeper is a 15px bitmap: 11.25pt at 96 dpi.
+            normal = {
+              family = "creeper";
+              size = 11.25;
+            };
+          };
           launcher_window = {
             opacity = 1;
+            rounding = 0;
             layer_shell = {
               keyboard_interactivity = "exclusive";
               # Vicinae defaults to the 'top' layer, which Hyprland renders

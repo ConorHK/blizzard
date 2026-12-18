@@ -1,0 +1,59 @@
+[meta]
+name = "Blizzard"
+description = "Blizzard base16 scheme"
+variant = "dark"
+inherits = "vicinae-dark"
+
+[colors.core]
+accent = "#{{base03-hex}}"
+accent_foreground = "#{{base00-hex}}"
+background = "#{{base00-hex}}"
+foreground = "#{{base05-hex}}"
+secondary_background = "#{{base01-hex}}"
+border = "#{{base02-hex}}"
+
+[colors.main_window]
+border = "#{{base02-hex}}"
+
+[colors.settings_window]
+border = "#{{base02-hex}}"
+
+[colors.accents]
+blue = "#{{base03-hex}}"
+green = "#{{base0B-hex}}"
+magenta = "#{{base0E-hex}}"
+orange = "#{{base09-hex}}"
+red = "#{{base08-hex}}"
+yellow = "#{{base0A-hex}}"
+cyan = "#{{base0C-hex}}"
+purple = "#{{base0E-hex}}"
+
+[colors.text]
+muted = "#{{base03-hex}}"
+danger = "#{{base08-hex}}"
+success = "#{{base0B-hex}}"
+placeholder = "#{{base03-hex}}"
+selection = { background = "#{{base02-hex}}", foreground = "#{{base05-hex}}" }
+
+[colors.input]
+border = "#{{base02-hex}}"
+border_focus = "#{{base03-hex}}"
+border_error = "#{{base08-hex}}"
+
+[colors.list.item.selection]
+background = "#{{base02-hex}}"
+foreground = "#{{base05-hex}}"
+secondary_background = "#{{base02-hex}}"
+secondary_foreground = "#{{base05-hex}}"
+
+[colors.grid.item]
+background = "#{{base01-hex}}"
+hover = { outline = "#{{base03-hex}}" }
+selection = { outline = "#{{base05-hex}}" }
+
+[colors.scrollbars]
+background = "#{{base02-hex}}"
+
+[colors.loading]
+bar = "#{{base03-hex}}"
+spinner = "#{{base05-hex}}"
