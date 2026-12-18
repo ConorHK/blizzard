@@ -34,6 +34,11 @@
           name = "alduin";
           src = inputs.plugins-alduin;
         };
+        intellij-lsp-nvim = pkgs.vimUtils.buildVimPlugin {
+          pname = "intellij-lsp.nvim";
+          version = inputs.plugins-intellij-lsp.shortRev;
+          src = inputs.plugins-intellij-lsp;
+        };
       };
     };
 }

@@ -4,6 +4,10 @@ function M.setup()
     vim.api.nvim_create_autocmd("FileType", {
         pattern = "java",
         callback = function()
+            if require("config.intellij").enabled then
+                return
+            end
+
             local jdtls = require("jdtls")
 
             local root_dir = require("jdtls.setup").find_root({

@@ -45,6 +45,10 @@
       url = "github:conorhk/alduin.nvim";
       flake = false;
     };
+    plugins-intellij-lsp = {
+      url = "github:JetBrains/intellij-lsp.nvim";
+      flake = false;
+    };
     quadlet-nix.url = "github:SEIAROTg/quadlet-nix";
     textfox.inputs.nixpkgs.follows = "nixpkgs";
     textfox.url = "github:adriankarlen/textfox";

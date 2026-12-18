@@ -7,6 +7,7 @@
   lib,
 
   alduin,
+  intellij-lsp-nvim,
 
   lua-language-server,
   nixd,
@@ -76,6 +77,12 @@ let
     zellij-nav-nvim
   ];
 
+  # Loaded by config.intellij, which a machine turns on.
+  optPlugins = [
+    intellij-lsp-nvim
+    vimPlugins.nvim-dap
+  ];
+
   foldPlugins =
     let
       go =
@@ -108,6 +115,10 @@ let
     ${lib.concatMapStringsSep "\n" (
       plugin: "ln -vsfT ${plugin} $out/pack/${packageName}/start/${lib.getName plugin}"
     ) (grammarSplit.wrong ++ [ grammars ])}
+
+    ${lib.concatMapStringsSep "\n" (
+      plugin: "ln -vsfT ${plugin} $out/pack/${packageName}/opt/${lib.getName plugin}"
+    ) optPlugins}
 
     cp -r ${./lua} $out/lua
     cp -r ${./snippets} $out/snippets

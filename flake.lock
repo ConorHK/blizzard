@@ -524,6 +524,22 @@
         "type": "github"
       }
     },
+    "plugins-intellij-lsp": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797520271,
+        "narHash": "sha256-W2LwRIvTkkXglsTdflt7xSyaej5tt6fMHSJYPWi2yKs=",
+        "owner": "JetBrains",
+        "repo": "intellij-lsp.nvim",
+        "rev": "187e954049d53275ffa10036111684380f8d6b03",
+        "type": "github"
+      },
+      "original": {
+        "owner": "JetBrains",
+        "repo": "intellij-lsp.nvim",
+        "type": "github"
+      }
+    },
     "podgetv": {
       "inputs": {
         "flake-parts": [
@@ -626,6 +642,7 @@
         "nixpkgs": "nixpkgs",
         "pi": "pi",
         "plugins-alduin": "plugins-alduin",
+        "plugins-intellij-lsp": "plugins-intellij-lsp",
         "podgetv": "podgetv",
         "quadlet-nix": "quadlet-nix",
         "textfox": "textfox",
