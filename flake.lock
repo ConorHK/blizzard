@@ -355,11 +355,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1794657966,
-        "narHash": "sha256-Yb47Gb1KlSGsedQuAqdDz/NNr9goz9PI+uCBDybN9Cs=",
+        "lastModified": 1797523204,
+        "narHash": "sha256-ls4RnWw7oTn2z0oJ3wRI6urvjpnQOWNKUKqSLBMk5QY=",
         "owner": "nix-community",
         "repo": "lanzaboote",
-        "rev": "69c7f74b872aae4f360bdd0050106e0fddfed7aa",
+        "rev": "a8bb991bf3cdced2be4f7f6e953bd8944f13ff47",
         "type": "github"
       },
       "original": {
