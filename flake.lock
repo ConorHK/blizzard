@@ -527,11 +527,11 @@
     "plugins-intellij-lsp": {
       "flake": false,
       "locked": {
-        "lastModified": 1797520271,
-        "narHash": "sha256-W2LwRIvTkkXglsTdflt7xSyaej5tt6fMHSJYPWi2yKs=",
+        "lastModified": 1797602247,
+        "narHash": "sha256-6/4lm7AgBdyh+6fjzJyEx8UtYoDvZgGofHvqOBnYQhs=",
         "owner": "JetBrains",
         "repo": "intellij-lsp.nvim",
-        "rev": "187e954049d53275ffa10036111684380f8d6b03",
+        "rev": "ceed046c2e058696d20c30744bb6325cb430db3f",
         "type": "github"
       },
       "original": {
