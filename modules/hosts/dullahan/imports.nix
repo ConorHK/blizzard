@@ -19,6 +19,7 @@
       github-nix-access
       home-manager
       intgpu
+      moonlight
       nixbuild
       pi
       secure-boot
