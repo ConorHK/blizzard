@@ -55,7 +55,7 @@ let
     };
     autobrr = {
       # renovate: datasource=docker depName=ghcr.io/autobrr/autobrr
-      image = "ghcr.io/autobrr/autobrr:v1.93.0";
+      image = "ghcr.io/autobrr/autobrr:v1.94.0";
       port = 7474;
       health = "/api/healthz/liveness";
       media = false;
