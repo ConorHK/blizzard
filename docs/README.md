@@ -19,5 +19,6 @@ see [AGENTS.md](../AGENTS.md).
 | [ai.md](ai.md) | One setup for pi and Claude Code: `programs.ai`, `programs.claude`, how a feature reaches both |
 | [pi-extensions.md](pi-extensions.md) | npm pinning, `mkPiExtension`, the load check |
 | [herdr-agents.md](herdr-agents.md) | Herdr features shared by Claude Code and pi through `herdr-*` commands |
+| [game-streaming.md](game-streaming.md) | Waking abhartach and streaming Steam from it with `big-picture` |
 | [ogham.md](ogham.md) | The notes repo: sync, task curation, wins, search |
 | [revolut-import.md](revolut-import.md) | Phone CSV exports into Actual over WireGuard |
