@@ -1,6 +1,8 @@
 topLevel: {
   hyprland.perHost.abhartach = ''
     hl.config({ input = { kb_layout = "us" } })
+    -- Games take over the screen from Big Picture and hand it back when they close.
+    hl.config({ misc = { on_focus_under_fullscreen = 1, exit_window_retains_fullscreen = 1 } })
     hl.monitor({ output = "DP-1", mode = "2560x1440@144.00Hz", position = "0x0", scale = "1" })
     hl.monitor({ output = "DP-2", mode = "2560x1440@59.95Hz", position = "2560x0", scale = "1" })
     for i = 1, 8 do hl.workspace_rule({ workspace = tostring(i), monitor = "DP-1" }) end
