@@ -187,6 +187,20 @@ let
           "tcp:443"
         ];
       }
+      # Sunshine on abhartach.
+      {
+        src = [ "tag:workstation" ];
+        dst = [ "100.97.30.90" ];
+        ip = [
+          "tcp:47984"
+          "tcp:47989"
+          "tcp:47990"
+          "tcp:48010"
+          "udp:47998-48000"
+          "udp:48002"
+          "udp:48010"
+        ];
+      }
       # Home Assistant voice (Wyoming) and music-assistant.
       {
         src = [ "100.95.121.34" ];
