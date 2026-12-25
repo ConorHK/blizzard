@@ -21,6 +21,8 @@ in
       ];
     in
     {
+      systemd.tmpfiles.rules = [ "d ${dataDir}/cache 0750 containers containers -" ];
+
       age.secrets.immich-secrets = {
         rekeyFile = ./secrets/immich-secrets.age;
         owner = "containers";
@@ -66,6 +68,7 @@ in
               publishPorts = [ "127.0.0.1:2283:2283" ];
               volumes = [
                 "${dataDir}:/usr/src/app/upload"
+                "${dataDir}/cache:/cache"
                 "/etc/localtime:/etc/localtime:ro"
               ]
               ++ map (dir: "${photosDir}/${dir}:/usr/src/app/upload/${dir}") originals;
