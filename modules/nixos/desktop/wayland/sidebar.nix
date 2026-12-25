@@ -16,6 +16,7 @@ in
         name = "sidebar-open";
         runtimeInputs = [
           pkgs.coreutils
+          pkgs.gnugrep
           pkgs.jq
         ];
         text = ''
@@ -33,7 +34,8 @@ in
           for screen in "''${screens[@]}"; do
             args+=("sidebar:$screen" --arg "$screen:screen=$screen")
           done
-          ${eww} open-many "''${args[@]}"
+          # A slow reply makes eww start a second daemon unless told not to.
+          ${eww} --no-daemonize open-many "''${args[@]}" || ${eww} active-windows | grep -q sidebar
         '';
       };
     in
