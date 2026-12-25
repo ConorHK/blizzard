@@ -36,11 +36,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1797723325,
+        "lastModified": 1797939400,
         "narHash": "sha256-03h7l8JoZX8D0MBBgcY0N7Jdq7O4xaJhxkLpSIT3BUs=",
         "owner": "oddlama",
         "repo": "agenix-rekey",
-        "rev": "2a1741ddb2569a133f9162d8b306407b551d9ec9",
+        "rev": "11b98ab2da10216a9a374db1167d8a9b5b1fda31",
         "type": "github"
       },
       "original": {
