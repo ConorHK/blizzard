@@ -178,12 +178,70 @@ in
           (lib.mapAttrsToList (_: app: app.port))
         ];
 
-        systemd.tmpfiles.rules =
-          map (name: "d ${data}/${name} 0750 containers containers -") (lib.attrNames apps ++ [ "recyclarr" ])
-          ++ [
-            "d ${media}/tv 0775 containers containers -"
-            "d ${media}/movies 0775 containers containers -"
-          ];
+        systemd = {
+          tmpfiles.rules =
+            map (name: "d ${data}/${name} 0750 containers containers -") (lib.attrNames apps ++ [ "recyclarr" ])
+            ++ [
+              "d ${media}/tv 0775 containers containers -"
+              "d ${media}/movies 0775 containers containers -"
+            ];
+
+          # The mam_id cookie in Prowlarr expires apart from the seedbox one.
+          services.mam-search-watch = {
+            description = "Alert when Prowlarr cannot search MAM";
+            unitConfig.OnFailure = "alert-failure@mam-search-watch.service";
+            path = [
+              pkgs.curl
+              pkgs.jq
+              pkgs.xmlstarlet
+            ];
+            serviceConfig = {
+              Type = "oneshot";
+              StateDirectory = "mam-search-watch";
+            };
+            script = ''
+              set -uo pipefail
+              alerted=/var/lib/mam-search-watch/alerted
+              send=${lib.getExe config.blizzard.alerts.send}
+              api=http://127.0.0.1:${toString apps.prowlarr.port}/api/v1
+              key=$(xmlstarlet sel -t -v /Config/ApiKey ${data}/prowlarr/config.xml) || exit 1
+
+              # Gatus already alerts when Prowlarr is down.
+              indexers=$(curl -fsS -m 30 -H "X-Api-Key: $key" "$api/indexer") || exit 0
+              mam=$(jq -c 'first(.[] | select(.implementation == "MyAnonamouse")) // empty' <<<"$indexers")
+
+              if [ -z "$mam" ]; then
+                reason="no MyAnonamouse indexer in Prowlarr"
+              else
+                out=$(curl -sS -m 90 -H "X-Api-Key: $key" -H 'Content-Type: application/json' \
+                  -d "$mam" -w '\n%{http_code}' "$api/indexer/test") || true
+                code=''${out##*$'\n'}
+                if [ "$code" = 200 ]; then
+                  if [ -e "$alerted" ]; then
+                    rm "$alerted"
+                    $send "MAM search ok" "Prowlarr can search MAM again." 3 "+1"
+                  fi
+                  exit 0
+                fi
+                reason=$(jq -r '[.[]?.errorMessage] | join("; ")' <<<"''${out%$'\n'*}" 2>/dev/null) || true
+                reason=''${reason:-HTTP $code}
+              fi
+
+              [ -e "$alerted" ] && exit 0
+              $send "MAM search down" "Prowlarr cannot search MAM: $reason. Renew mam_id in Prowlarr." 4 warning
+              touch "$alerted"
+            '';
+          };
+
+          timers.mam-search-watch = {
+            description = "Check Prowlarr's MAM login every hour";
+            wantedBy = [ "timers.target" ];
+            timerConfig = {
+              OnBootSec = "15min";
+              OnUnitActiveSec = "1h";
+            };
+          };
+        };
 
         home-manager.users.containers.virtualisation.quadlet = {
           networks.arr.networkConfig = { };
