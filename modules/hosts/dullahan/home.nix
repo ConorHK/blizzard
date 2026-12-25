@@ -10,6 +10,7 @@ topLevel: {
     {
       home.packages = [
         inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.serve-here
+        inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.kindle-send
       ];
 
       age = {
