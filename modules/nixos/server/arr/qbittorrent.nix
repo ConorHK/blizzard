@@ -68,7 +68,7 @@ in
             gluetun = {
               containerConfig = {
                 # renovate: datasource=docker depName=docker.io/qmcgaw/gluetun
-                image = "docker.io/qmcgaw/gluetun:v3.41.3";
+                image = "docker.io/qmcgaw/gluetun:v3.41.4";
                 addCapabilities = [ "NET_ADMIN" ];
                 devices = [ "/dev/net/tun" ];
                 environmentFiles = [ config.age.secrets.gluetun.path ];
