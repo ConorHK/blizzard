@@ -189,7 +189,10 @@ let
       }
       # Sunshine on abhartach.
       {
-        src = [ "tag:workstation" ];
+        src = [
+          "tag:client"
+          "tag:workstation"
+        ];
         dst = [ "100.97.30.90" ];
         ip = [
           "tcp:47984"

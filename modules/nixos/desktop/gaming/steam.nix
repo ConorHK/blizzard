@@ -18,7 +18,7 @@ let
   gamescope = {
     programs.gamescope = {
       enable = true;
-      capSysNice = false;
+      capSysNice = true;
       args = [
         "--rt"
         "--expose-wayland"
@@ -48,8 +48,6 @@ let
         gamescopeSession.enable = true;
         platformOptimizations.enable = true;
         extraCompatPackages = [ pkgs.proton-ge-bin ];
-        # CEF GPU accel lags the in-game overlay under XWayland; render it on CPU
-        package = pkgs.steam.override { extraArgs = "-cef-disable-gpu"; };
       };
     };
 in
