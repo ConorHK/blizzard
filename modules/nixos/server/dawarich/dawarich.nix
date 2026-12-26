@@ -4,7 +4,7 @@ let
   port = 3001;
 
   # renovate: datasource=docker depName=docker.io/freikin/dawarich
-  image = "docker.io/freikin/dawarich:1.26.1";
+  image = "docker.io/freikin/dawarich:1.26.4";
 
   appEnv = {
     RAILS_ENV = "development";
