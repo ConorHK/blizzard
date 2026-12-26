@@ -37,7 +37,7 @@ _: {
           gluetun-nord = {
             containerConfig = {
               # renovate: datasource=docker depName=docker.io/qmcgaw/gluetun
-              image = "docker.io/qmcgaw/gluetun:v3.41.3";
+              image = "docker.io/qmcgaw/gluetun:v3.41.4";
               addCapabilities = [ "NET_ADMIN" ];
               devices = [ "/dev/net/tun" ];
               # WIREGUARD_PRIVATE_KEY for NordLynx.
