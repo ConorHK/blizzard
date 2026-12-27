@@ -249,7 +249,7 @@ in
           containers = lib.mapAttrs (name: app: { containerConfig = appContainer name app; }) apps // {
             recyclarr.containerConfig = {
               # renovate: datasource=docker depName=ghcr.io/recyclarr/recyclarr
-              image = "ghcr.io/recyclarr/recyclarr:9.2.0";
+              image = "ghcr.io/recyclarr/recyclarr:9.3.0";
               volumes = [
                 "${data}/recyclarr:/config"
                 "${recyclarrConfig}:/config/recyclarr.yml:ro"
