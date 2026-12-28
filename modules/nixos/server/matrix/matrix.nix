@@ -105,20 +105,15 @@ in
 
         matrix-synapse = {
           enable = true;
-          extraConfigFiles = [ config.age.secrets.matrix-synapse-secrets.path ];
+          extraConfigFiles = [
+            ./synapse.yaml
+            config.age.secrets.matrix-synapse-secrets.path
+          ];
           settings = {
             server_name = serverName;
             public_baseurl = "https://${serverName}";
-            enable_registration = false;
             media_store_path = "${dataDir}/media_store";
             database.name = "psycopg2";
-            # Empty whitelist blocks all federation.
-            federation_domain_whitelist = [ ];
-            # The default lets a user receive one invite per 333s, which stalls joining the assistant to every portal.
-            rc_invites.per_user = {
-              per_second = 1;
-              burst_count = 100;
-            };
             listeners = [
               {
                 port = synapsePort;
