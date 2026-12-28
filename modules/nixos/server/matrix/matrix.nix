@@ -41,24 +41,8 @@ in
           pkgs.util-linux
           pkgs.coreutils
         ];
-        text = ''
-          dir=${dataDir}/dumps
-          mkdir -p "$dir"
-
-          runuser -u matrix-synapse -- pg_dump --clean --if-exists matrix-synapse \
-            | gzip >"$dir/synapse.sql.gz.tmp"
-          mv -f "$dir/synapse.sql.gz.tmp" "$dir/synapse.sql.gz"
-
-          # Live SQLite copies tear; .backup does not.
-          snapshot() {
-            [ -f "$1" ] || return 0
-            sqlite3 "$1" ".backup '$2'"
-          }
-          snapshot /var/lib/mautrix-whatsapp/mautrix-whatsapp.db "$dir/whatsapp.db"
-          snapshot /var/lib/mautrix-discord/mautrix-discord.db "$dir/discord.db"
-          snapshot /var/lib/mautrix-meta-facebook/mautrix-meta.db "$dir/facebook.db"
-          snapshot /var/lib/mautrix-meta-instagram/mautrix-meta.db "$dir/instagram.db"
-        '';
+        runtimeEnv.MATRIX_DUMP_DIR = "${dataDir}/dumps";
+        text = builtins.readFile ./db-dump.sh;
       };
     in
     {
@@ -116,13 +100,7 @@ in
         # Synapse requires C collation; ensureDatabases cannot set it.
         postgresql = {
           enable = true;
-          initialScript = pkgs.writeText "synapse-init.sql" ''
-            CREATE ROLE "matrix-synapse" WITH LOGIN;
-            CREATE DATABASE "matrix-synapse" WITH OWNER "matrix-synapse"
-              TEMPLATE template0
-              LC_COLLATE = "C"
-              LC_CTYPE = "C";
-          '';
+          initialScript = ./synapse-init.sql;
         };
 
         matrix-synapse = {
