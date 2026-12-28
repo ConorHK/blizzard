@@ -22,24 +22,24 @@
         config.services.mautrix-meta.instances.instagram.settings.appservice.bot.username
       ];
 
-      models = (pkgs.formats.json { }).generate "models.json" {
-        providers.local = {
-          baseUrl = "http://127.0.0.1:${toString config.services.llama-cpp.settings.port}/v1";
-          api = "openai-completions";
-          apiKey = "none";
-          compat = {
-            supportsDeveloperRole = false;
-            supportsStore = false;
+      models =
+        let
+          llama = config.services.llama-cpp.settings;
+          inherit ((lib.importJSON ./models.json).providers) local;
+        in
+        (pkgs.formats.json { }).generate "models.json" {
+          providers.local = local // {
+            baseUrl = "http://127.0.0.1:${toString llama.port}/v1";
+            models = map (
+              model:
+              model
+              // {
+                id = llama.alias;
+                contextWindow = llama.ctx-size;
+              }
+            ) local.models;
           };
-          models = [
-            {
-              id = config.services.llama-cpp.settings.alias;
-              contextWindow = config.services.llama-cpp.settings.ctx-size;
-              maxTokens = 2048;
-            }
-          ];
         };
-      };
 
       mkAgent =
         name: prompt: extensions:

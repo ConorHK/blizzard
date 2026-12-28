@@ -1,0 +1,17 @@
+{
+  "providers": {
+    "local": {
+      "api": "openai-completions",
+      "apiKey": "none",
+      "compat": {
+        "supportsDeveloperRole": false,
+        "supportsStore": false
+      },
+      "models": [
+        {
+          "maxTokens": 2048
+        }
+      ]
+    }
+  }
+}
