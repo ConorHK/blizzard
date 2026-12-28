@@ -46,8 +46,12 @@ in
         };
       in
       {
-        # Smoke runs blank the media volume.
-        blizzard.containerSmoke.createPaths.slskd = lib.attrValues slskdDirs;
+        blizzard.containerSmoke = {
+          # Smoke runs blank the media volume.
+          createPaths.slskd = lib.attrValues slskdDirs;
+          # Exits without a route out.
+          skip = [ "gluetun" ];
+        };
 
         age.secrets = {
           gluetun = {
