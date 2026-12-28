@@ -22,47 +22,13 @@ _: {
           pkgs.systemd
         ]
         ++ lib.optional tailscale config.services.tailscale.package;
-        text = ''
-          case ''${1:-status} in
-            on)
-              mkdir -p "$(dirname ${cfg.flag})"
-              touch ${cfg.flag}
-              # Spends tty1's one autologin so a bare getty cannot hand it out.
-              touch /run/agetty.autologged
-
-              systemctl stop sshd.service || true
-              ${lib.optionalString tailscale "tailscale set --ssh=false || true"}
-
-              # Sent first, since ending sessions may end the caller too.
-              ALERT_ACTION=unlock alert-send "Locked down" \
-                "Sessions ended, SSH off until unlock." 5 rotating_light
-
-              # Ending the whole user also kills tmux and other processes that outlive a session.
-              loginctl list-sessions --json=short \
-                | jq -r '.[] | select(.class == "user") | "\(.uid) \(.session)"' \
-                | while read -r uid session; do
-                    if [ "$uid" = 0 ]; then
-                      loginctl terminate-session "$session" < /dev/null || true
-                    else
-                      loginctl terminate-user "$uid" < /dev/null || true
-                    fi
-                  done
-              ;;
-            off)
-              rm -f ${cfg.flag}
-              ${lib.optionalString tailscale "tailscale set --ssh=${tailscaleSsh} || true"}
-              ${lib.optionalString config.services.openssh.enable "systemctl start sshd.service"}
-              ALERT_ACTION=lockdown alert-send "Lockdown lifted" "SSH is back on." 3 unlock
-              ;;
-            status)
-              if [ -e ${cfg.flag} ]; then echo "locked down"; else echo "open"; fi
-              ;;
-            *)
-              echo "usage: lockdown on|off|status" >&2
-              exit 2
-              ;;
-          esac
-        '';
+        runtimeEnv = {
+          LOCKDOWN_FLAG = cfg.flag;
+          LOCKDOWN_TAILSCALE = lib.boolToString tailscale;
+          LOCKDOWN_TAILSCALE_SSH = tailscaleSsh;
+          LOCKDOWN_SSHD = lib.boolToString config.services.openssh.enable;
+        };
+        text = builtins.readFile ./lockdown.sh;
       };
 
       listener = pkgs.writeShellApplication {
@@ -73,27 +39,12 @@ _: {
           pkgs.curl
           pkgs.jq
         ];
-        text = ''
-          NTFY_TOPIC=""
-          # shellcheck source=/dev/null
-          . ${alerts.topicFile}
-
-          since=/var/lib/lockdown-listen/since
-          url="${alerts.endpoint}/$NTFY_TOPIC-lockdown/json"
-          if [ -s "$since" ]; then url="$url?since=$(cat "$since")"; fi
-
-          # Read from stdin so the topic stays out of the process list.
-          curl -sSN --fail --connect-timeout 10 -K - <<< "url = \"$url\"" \
-            | jq --unbuffered -r 'select(.event == "message") | [.id, .message] | @tsv' \
-            | while IFS=$'\t' read -r id message; do
-                printf '%s' "$id" > "$since"
-                case $message in
-                  "lockdown ${host}") lockdown on < /dev/null ;;
-                  "unlock ${host}") lockdown off < /dev/null ;;
-                  *) ;;
-                esac
-              done
-        '';
+        runtimeEnv = {
+          LOCKDOWN_TOPIC_FILE = alerts.topicFile;
+          LOCKDOWN_ENDPOINT = alerts.endpoint;
+          LOCKDOWN_HOST = host;
+        };
+        text = builtins.readFile ./lockdown-listen.sh;
       };
     in
     {

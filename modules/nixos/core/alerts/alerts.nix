@@ -17,41 +17,11 @@ _: {
           findutils
           util-linux
         ];
-        text = ''
-          # One sender at a time, or the inline drain and the timer post the same file twice.
-          exec 9>"${cfg.spoolDir}/.lock"
-          flock -n 9 || exit 0
-
-          # -mmin rather than -mtime, which counts whole days and would keep these two.
-          find ${cfg.spoolDir} -name '*.json' -mmin +1440 -print -delete
-
-          for alert in ${cfg.spoolDir}/*.json; do
-            [ -e "$alert" ] || break
-
-            code=$(curl -sS -o /dev/null -w '%{http_code}' \
-                     --connect-timeout 5 --max-time 20 \
-                     -H "Content-Type: application/json" \
-                     --data-binary @"$alert" ${cfg.endpoint}) || code=000
-
-            case $code in
-              2*)
-                rm -f "$alert"
-                ;;
-              408 | 429)
-                echo "ntfy is throttling, alerts stay queued in ${cfg.spoolDir}"
-                break
-                ;;
-              4*)
-                echo "ntfy rejected $alert with HTTP $code, dropping it"
-                rm -f "$alert"
-                ;;
-              *)
-                echo "ntfy unreachable, alerts stay queued in ${cfg.spoolDir}"
-                break
-                ;;
-            esac
-          done
-        '';
+        runtimeEnv = {
+          ALERT_SPOOL = cfg.spoolDir;
+          ALERT_ENDPOINT = cfg.endpoint;
+        };
+        text = builtins.readFile ./alert-drain.sh;
       };
     in
     {
@@ -119,42 +89,13 @@ _: {
             pkgs.jq
             drain
           ];
-          text = ''
-            title=$1
-            message=$2
-            priority=''${3:-4}
-            tags=''${4:-warning}
-
-            NTFY_TOPIC=""
-            # shellcheck source=/dev/null
-            . "''${ALERT_TOPIC_FILE:-${cfg.topicFile}}"
-
-            # The button names this host even when ALERT_HOST relays for another.
-            actions=$(jq -n \
-              --arg action "''${ALERT_ACTION:-}" \
-              --arg url "${cfg.endpoint}/$NTFY_TOPIC-lockdown" \
-              --arg host "${config.networking.hostName}" \
-              '{lockdown: "Lock down", unlock: "Unlock"}[$action] as $label
-               | if $label then [{action: "http", label: $label, url: $url, method: "POST", body: "\($action) \($host)", clear: true}] else [] end')
-
-            payload=$(jq -n \
-              --arg topic "$NTFY_TOPIC" \
-              --arg title "''${ALERT_HOST:-${config.networking.hostName}}: $title" \
-              --arg message "$message" \
-              --argjson priority "$priority" \
-              --arg tags "$tags" \
-              --argjson actions "$actions" \
-              '{topic: $topic, title: $title, message: $message, priority: $priority, tags: ($tags | split(","))}
-               + if $actions == [] then {} else {actions: $actions} end')
-
-            # Spooled under a name the drain ignores, then renamed, so an alert
-            # outlives an outage or a reboot and is never read half-written.
-            pending=$(mktemp ${cfg.spoolDir}/.pending-XXXXXX)
-            printf '%s\n' "$payload" > "$pending"
-            mv "$pending" "${cfg.spoolDir}/$(date +%s%N)-''${pending##*-}.json"
-
-            alert-drain
-          '';
+          runtimeEnv = {
+            ALERT_SPOOL = cfg.spoolDir;
+            ALERT_ENDPOINT = cfg.endpoint;
+            ALERT_TOPIC_DEFAULT = cfg.topicFile;
+            ALERT_HOSTNAME = config.networking.hostName;
+          };
+          text = builtins.readFile ./alert-send.sh;
         };
       };
     };
