@@ -25,26 +25,11 @@ in
           pkgs.coreutils
           pkgs.systemd
         ];
-        text = ''
-          data=${dataDir}
-          staging="$data.rebuild"
-
-          systemctl --user stop photon.service
-          rm -rf "$staging"
-          mv "$data" "$staging"
-          mkdir -p "$data"
-          systemctl --user start photon.service
-
-          if timeout 16h sh -c 'until curl -sf -o /dev/null "${probe}"; do sleep 60; done'; then
-            rm -rf "$staging"
-          else
-            systemctl --user stop photon.service
-            rm -rf "$data"
-            mv "$staging" "$data"
-            systemctl --user start photon.service
-            exit 1
-          fi
-        '';
+        runtimeEnv = {
+          PHOTON_DATA = dataDir;
+          PHOTON_PROBE = probe;
+        };
+        text = builtins.readFile ./refresh.sh;
       };
     in
     {
