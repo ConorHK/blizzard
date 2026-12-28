@@ -18,9 +18,9 @@ let
   gamescope = {
     programs.gamescope = {
       enable = true;
-      capSysNice = true;
+      # Steam's bwrap sandbox sets NoNewPrivs, so the capSysNice wrapper fails with EPERM.
+      capSysNice = false;
       args = [
-        "--rt"
         "--expose-wayland"
       ];
     };
