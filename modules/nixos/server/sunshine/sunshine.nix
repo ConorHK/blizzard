@@ -125,9 +125,11 @@
 
       config = {
         hardware.firmware = lib.mkIf (cfg.virtualOutput != null) [ sunshineEdid ];
-        boot = lib.mkIf (cfg.virtualOutput != null) {
-          initrd.extraFirmwarePaths = [ "edid/sunshine.bin" ];
-          kernelParams = [
+        boot = {
+          # Preload uhid so Sunshine's udev rule sets uaccess on /dev/uhid at boot.
+          kernelModules = [ "uhid" ];
+          initrd.extraFirmwarePaths = lib.mkIf (cfg.virtualOutput != null) [ "edid/sunshine.bin" ];
+          kernelParams = lib.mkIf (cfg.virtualOutput != null) [
             "drm.edid_firmware=${cfg.virtualOutput}:edid/sunshine.bin"
             "video=${cfg.virtualOutput}:e"
           ];
