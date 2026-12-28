@@ -93,7 +93,7 @@ due ([container-smoke.md](container-smoke.md)).
 | `deployed-lag` cannot fetch the repo | Pages after 3 hourly misses |
 | gatus down | `gatus-watch` pages after 3 failed probes |
 
-[`deployed-lag.nix`](../modules/nixos/server/deployed-lag.nix) checks hourly
+[`deployed-lag.nix`](../modules/nixos/server/deployed-lag/deployed-lag.nix) checks hourly
 whether the newest `main` commit has reached `deployed`. It sends "Deploys
 stalled" once the commit has waited `thresholdHours` (12 by default), and
 "Deploys resumed" once CI catches up.
