@@ -1,0 +1,13 @@
+[Tags.Artist]
+# Defaults plus ", ", used by MusicBrainz credits.
+Split = [" / ", " feat. ", " feat ", " ft. ", " ft ", "; ", ", "]
+
+[Scanner]
+# Lidarr renames leave stale entries.
+PurgeMissing = "full"
+ArtistSplitExceptions = [
+  "Tyler, The Creator",
+  "Earth, Wind & Fire",
+  "Crosby, Stills, Nash & Young",
+  "Crosby, Stills & Nash",
+]

@@ -10,31 +10,12 @@ in
   };
 
   flake.modules.nixos.navidrome =
-    { config, pkgs, ... }:
+    { config, ... }:
     let
       inherit (config.blizzard.storage) data media;
       dataDir = "${data}/navidrome";
 
-      settings = (pkgs.formats.toml { }).generate "navidrome.toml" {
-        # Defaults plus ", ", used by MusicBrainz credits.
-        Tags.Artist.Split = [
-          " / "
-          " feat. "
-          " feat "
-          " ft. "
-          " ft "
-          "; "
-          ", "
-        ];
-        # Lidarr renames leave stale entries.
-        Scanner.PurgeMissing = "full";
-        Scanner.ArtistSplitExceptions = [
-          "Tyler, The Creator"
-          "Earth, Wind & Fire"
-          "Crosby, Stills, Nash & Young"
-          "Crosby, Stills & Nash"
-        ];
-      };
+      settings = ./navidrome.toml;
     in
     {
       systemd.tmpfiles.rules = [
@@ -85,13 +66,7 @@ in
         locations."/" = {
           proxyPass = "http://127.0.0.1:${toString port}";
           proxyWebsockets = true;
-          # Long FLAC streams: no buffering, no idle cutoff.
-          extraConfig = ''
-            proxy_buffering off;
-            proxy_request_buffering off;
-            proxy_read_timeout 1h;
-            proxy_send_timeout 1h;
-          '';
+          extraConfig = builtins.readFile ./stream-location.conf;
         };
       };
     };
