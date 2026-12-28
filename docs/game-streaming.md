@@ -43,9 +43,9 @@ Press **`SUPER + SHIFT + M`** (works even while desk monitors are off) or run `s
 
 ## Laptop client (`dullahan`)
 
-`remote-play` (also exposed in Vicinae as **RemotePlay**) checks whether Sunshine (`192.168.0.38:47984` on LAN, or `abhartach:47984` over Tailscale) is reachable; if not, it asks `sluagh` to run `wake-abhartach`, waits for port `47984`, and runs `moonlight stream` into `"Steam Big Picture"` with `--quit-after`.
+`remote-play` (also exposed in Vicinae as **RemotePlay**) checks whether Sunshine (`192.168.0.37:47984` on LAN, or `abhartach:47984` over Tailscale) is reachable; if not, it asks `sluagh` to run `wake-abhartach`, waits for port `47984`, and runs `moonlight stream` into `"Steam Big Picture"` with `--quit-after`.
 
-- Automatically picks a LAN profile (`--bitrate 30000`, direct `192.168.0.38` when paired on LAN) vs a remote Tailscale profile (`--packet-size 1024 --bitrate 10000 --video-codec HEVC` to stay under WireGuard's 1280-byte MTU).
+- Automatically picks a LAN profile (`--bitrate 30000`, direct `192.168.0.37` when paired on LAN) vs a remote Tailscale profile (`--packet-size 1200 --bitrate 10000 --video-codec HEVC` to stay under WireGuard's 1280-byte MTU).
 - Extra arguments pass through to Moonlight and override defaults, e.g. `remote-play --bitrate 15000`.
 - Pair a new client once via Sunshine's web UI on port `47990`.
 - Away from home, the tailnet ACL ([modules/tailnet/acl.nix](../modules/tailnet/acl.nix)) allows `tag:workstation` and `tag:client` to reach Sunshine's ports on `abhartach`.
@@ -79,13 +79,13 @@ Add the Wake-on-LAN integration and automation in Home Assistant (`/config/confi
 # configuration.yaml
 wake_on_lan:
 
-binary_sensor:
-  - platform: command_line
-    name: abhartach Sunshine
-    command: "nc -z -w 2 192.168.0.38 47984 && echo ON || echo OFF"
-    payload_on: "ON"
-    payload_off: "OFF"
-    scan_interval: 5
+command_line:
+  - binary_sensor:
+      name: abhartach Sunshine
+      command: "nc -z -w 2 192.168.0.37 47984 && echo ON || echo OFF"
+      payload_on: "ON"
+      payload_off: "OFF"
+      scan_interval: 5
 ```
 
 ```yaml
@@ -93,11 +93,11 @@ binary_sensor:
 - alias: "Start Steam Big Picture on Shield"
   id: start_steam_big_picture_shield
   mode: single
-  trigger:
-    - platform: webhook
+  triggers:
+    - trigger: webhook
       webhook_id: start_game_stream
       local_only: true
-  action:
+  actions:
     - action: wake_on_lan.send_magic_packet
       data:
         mac: "74:56:3c:b6:f0:7e"
@@ -106,7 +106,7 @@ binary_sensor:
       continue_on_timeout: false
     - action: androidtv.adb_command
       target:
-        entity_id: media_player.shield
+        entity_id: media_player.android_tv_192_168_0_116
       data:
         command: >-
           am start -n com.limelight/com.limelight.ShortcutTrampoline

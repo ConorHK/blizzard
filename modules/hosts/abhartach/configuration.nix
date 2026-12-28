@@ -36,7 +36,7 @@
 
       networking = {
         hostName = "abhartach";
-        ipv4.address = "192.168.0.38";
+        ipv4.address = "192.168.0.37";
         # Lets Moonlight wake the PC.
         interfaces.enp13s0.wakeOnLan.enable = true;
       };

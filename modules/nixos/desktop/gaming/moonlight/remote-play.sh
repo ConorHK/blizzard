@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-lan_ip="192.168.0.38"
+lan_ip="192.168.0.37"
 moonlight_conf="$HOME/.config/Moonlight Game Streaming Project/Moonlight.conf"
 
 lan_ready() {
