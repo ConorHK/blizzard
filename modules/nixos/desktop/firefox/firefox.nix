@@ -5,16 +5,8 @@
   '';
 
   flake.modules.nixos.desktop =
-    {
-      config,
-      lib,
-      pkgs,
-      ...
-    }:
+    { lib, pkgs, ... }:
     let
-      inherit (inputs.self.lib) fonts;
-      px = points: builtins.floor ((points * 4.0 / 3.0) + 0.5);
-
       policies = {
         AutofillAddressEnabled = false;
         AutofillCreditCardEnabled = false;
@@ -85,28 +77,6 @@
         SearchSuggestEnabled = false;
       };
 
-      # user.js lines, applied at every start.
-      preferences = {
-        "toolkit.legacyUserProfileCustomizations.stylesheets" = true;
-        "general.autoScroll" = true;
-        "browser.ctrlTab.sortByRecentlyUsed" = true;
-        "browser.fullscreen.autohide" = false;
-        "browser.nova.enabled" = false;
-        "browser.tabs.closeWindowWithLastTab" = true;
-        # Old sidebar has no launcher; userChrome hides its header.
-        "sidebar.revamp" = false;
-
-        # textfox needs these.
-        "svg.context-properties.content.enabled" = true;
-        "layout.css.has-selector.enabled" = true;
-
-        "font.name.monospace.x-western" = fonts.monospace;
-        "font.name.sans-serif.x-western" = fonts.sansSerif;
-        "font.name.serif.x-western" = fonts.serif;
-        "font.size.monospace.x-western" = px fonts.sizes.terminal;
-        "font.size.variable.x-western" = px fonts.sizes.applications;
-      };
-
       chromeFiles = lib.unique (
         map (file: lib.removePrefix "${inputs.textfox}/chrome/" (toString file)) (
           lib.filesystem.listFilesRecursive "${inputs.textfox}/chrome"
@@ -120,15 +90,13 @@
         cp --recursive ${inputs.textfox}/chrome $out
         chmod --recursive u+w $out
         cat ${inputs.self.lib.themed pkgs ./userChrome.css} >> $out/userChrome.css
-        cp ${pkgs.writeText "config.css" config.textfox.configCss} $out/config.css
+        cp ${./config.css} $out/config.css
       '';
 
       firefox =
         (pkgs.wrapFirefox pkgs.firefox-unwrapped {
           extraPolicies = policies;
-          extraPrefs = lib.concatMapAttrsStringSep "" (
-            name: value: "pref(${builtins.toJSON name}, ${builtins.toJSON value});\n"
-          ) preferences;
+          extraPrefs = builtins.readFile ./prefs.js;
           # Vicinae's browser extension talks to this host.
           nativeMessagingHosts = [
             (pkgs.writeTextDir "lib/mozilla/native-messaging-hosts/com.vicinae.vicinae.json" (
@@ -165,13 +133,6 @@
           });
     in
     {
-      # Only the options: they turn the settings below into textfox's config.css.
-      imports = [ "${inputs.textfox}/nix/modules/options.nix" ];
-      textfox.config = {
-        displayNavButtons = true;
-        displaySidebarTools = false;
-      };
-
       environment = {
         systemPackages = [ firefox ];
         sessionVariables.BROWSER = "firefox";
