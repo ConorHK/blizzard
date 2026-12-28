@@ -1,5 +1,5 @@
 # shellcheck shell=bash
-# Merges our MCP servers and hooks into Antigravity's own files, which the IDE also edits.
+# Merges our MCP servers and hooks into Antigravity's own files, which agy also edits.
 # Usage: antigravity-merge-config <mcp-servers.json> <hooks.json>
 dir="$HOME/.gemini/config"
 mkdir -p "$dir"

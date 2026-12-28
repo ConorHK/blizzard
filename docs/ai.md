@@ -165,19 +165,20 @@ session's branch, which a hook cannot.
 
 ## Antigravity
 
-`programs.ai.antigravity.enable` installs Google Antigravity and hands it the
-whole shared setup:
+`programs.ai.antigravity.enable` installs the Antigravity CLI, `agy`, and
+hands it the whole shared setup:
 
 | Option | Antigravity |
 |---|---|
 | `rules` | One file each in `~/.gemini/config/rules`, marked `trigger: always_on` |
 | `skills` | `~/.gemini/config/skills` |
-| `env` | Set by a wrapper around `antigravity-ide` |
+| `env` | Set by a wrapper around `agy` |
 | `mcpServers` | Merged by name into `~/.gemini/config/mcp_config.json` |
 | `hooks` | Merged as the `ai` entry into `~/.gemini/config/hooks.json` |
 
-The IDE edits both JSON files from its own menus, so the module merges into
-them and never owns them. It leaves `~/.gemini/GEMINI.md` to the IDE.
+`agy` edits both JSON files itself (`agy mcp add`, hook toggles), so the
+module merges into them and never owns them. It leaves `~/.gemini/GEMINI.md`
+to `agy`.
 
 Shared skills stay out of `~/.agents/skills`: every Agent Skills tool reads
 that folder, Antigravity included, so a skill there could not be held back.
@@ -230,5 +231,5 @@ What a hook says back:
 ### MCP approval
 
 Antigravity asks before any MCP tool its permissions do not name, so an
-`approve` list holds. `approve = false` does not reach it: the IDE keeps its
+`approve` list holds. `approve = false` does not reach it: `agy` keeps its
 permissions where the docs do not say.

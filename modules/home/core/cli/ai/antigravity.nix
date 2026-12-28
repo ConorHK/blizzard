@@ -1,5 +1,5 @@
 {
-  nixpkgs.allowedUnfreePackages = [ "antigravity-ide" ];
+  nixpkgs.allowedUnfreePackages = [ "antigravity-cli" ];
 
   flake.modules.homeManager.ai =
     {
@@ -122,7 +122,7 @@
 
       mcpFile = settingsFormat.generate "antigravity-mcp-servers.json" mcpServers;
       hooksFile = settingsFormat.generate "antigravity-hooks.json" { ai = hooks; };
-      # The IDE edits both files from its own menus, so merge ours in by name.
+      # agy edits both files itself (agy mcp add, hook toggles), so merge ours in by name.
       merge = pkgs.writeShellApplication {
         name = "antigravity-merge-config";
         runtimeInputs = [ pkgs.jq ];
@@ -131,8 +131,8 @@
     in
     {
       options.programs.ai.antigravity = {
-        enable = lib.mkEnableOption "Google Antigravity, with the shared rules, skills, MCP servers, hooks and env";
-        package = lib.mkPackageOption pkgs "antigravity-ide" { };
+        enable = lib.mkEnableOption "the Antigravity CLI (agy), with the shared rules, skills, MCP servers, hooks and env";
+        package = lib.mkPackageOption pkgs "antigravity-cli" { };
         rules = lib.mkOption {
           type = toggle;
           default = { };
