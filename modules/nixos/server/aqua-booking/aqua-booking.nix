@@ -74,11 +74,12 @@ _: {
         stateDir = "/var/lib/aqua-booking";
       };
 
-      start = pkgs.writeShellScript "aqua-booking-start" ''
-        exec ${lib.getExe app} \
-          --config ${configJson} \
-          --secrets "$CREDENTIALS_DIRECTORY/secrets" "$@"
-      '';
+      start = pkgs.writeShellApplication {
+        name = "aqua-booking-start";
+        runtimeInputs = [ app ];
+        runtimeEnv.AQUA_CONFIG = configJson;
+        text = builtins.readFile ./start.sh;
+      };
 
       runEnvironment = {
         ALERT_SEND = lib.getExe config.blizzard.alerts.send;
@@ -105,24 +106,19 @@ _: {
 
       # Credentials only exist inside the unit, so drive the unit and replay the
       # journal for exactly that invocation rather than running the app directly.
-      dryRun = pkgs.writeShellScriptBin "aqua-booking-dry-run" ''
-        set -uo pipefail
-        # Anchor on a cursor taken before the run: a finished oneshot reports an
-        # empty InvocationID, and keying off that replayed every earlier run.
-        cursor=$(${pkgs.systemd}/bin/journalctl -n 1 --show-cursor 2>/dev/null \
-          | ${pkgs.gnused}/bin/sed -n 's/^-- cursor: //p')
-        rc=0
-        ${pkgs.systemd}/bin/systemctl start aqua-booking-dry-run.service || rc=$?
-        ${pkgs.systemd}/bin/journalctl --sync
-        if [ -n "$cursor" ]; then
-          ${pkgs.systemd}/bin/journalctl --after-cursor "$cursor" \
-            -u aqua-booking-dry-run.service -o cat --no-pager
-        else
-          ${pkgs.systemd}/bin/journalctl -u aqua-booking-dry-run.service \
-            -o cat --no-pager --since "-1min"
-        fi
-        exit "$rc"
-      '';
+      dryRun = pkgs.writeShellApplication {
+        name = "aqua-booking-dry-run";
+        runtimeInputs = [
+          pkgs.gnused
+          pkgs.systemd
+        ];
+        # No errexit: a failed cursor read or journal sync still prints the run.
+        bashOptions = [
+          "nounset"
+          "pipefail"
+        ];
+        text = builtins.readFile ./dry-run.sh;
+      };
     in
     {
       options.blizzard.aqua-booking = {
@@ -238,7 +234,7 @@ _: {
               startLimitIntervalSec = 0;
 
               serviceConfig = runServiceConfig // {
-                ExecStart = start;
+                ExecStart = lib.getExe start;
               };
             };
 
@@ -253,7 +249,7 @@ _: {
               startLimitIntervalSec = 0;
 
               serviceConfig = runServiceConfig // {
-                ExecStart = "${start} --dry-run";
+                ExecStart = "${lib.getExe start} --dry-run";
               };
             };
 
@@ -267,22 +263,8 @@ _: {
               # The watchdog itself must not fail silently.
               unitConfig.OnFailure = "alert-failure@aqua-booking-freshness.service";
               serviceConfig.Type = "oneshot";
-              script = ''
-                set -uo pipefail
-                stamp=/var/lib/aqua-booking/last_run
-                alert() {
-                  ${lib.getExe config.blizzard.alerts.send} "Gym booking stale" "$1" 4 warning
-                }
-                if [ ! -e "$stamp" ]; then
-                  alert "aqua-booking has never completed a run — check journalctl -u aqua-booking"
-                  exit 0
-                fi
-                age=$(( $(${pkgs.coreutils}/bin/date +%s) - $(${pkgs.coreutils}/bin/stat -c %Y "$stamp") ))
-                # 24h: the 07:00 run plus an hour of slack before this 08:00 check.
-                if [ "$age" -gt 86400 ]; then
-                  alert "no completed booking run in $((age / 3600))h — the 07:00 timer did not fire"
-                fi
-              '';
+              path = [ config.blizzard.alerts.send ];
+              script = builtins.readFile ./freshness.sh;
             };
           };
 
