@@ -93,9 +93,23 @@ topLevel@{ inputs, ... }:
 
       hostModules = {
         battery = ''(module :name "battery" :data battery)'';
+        mouse-battery = ''(module :name "mouse-battery" :data mouse-battery)'';
       };
 
+      # Solaar takes several seconds per query, hence the slow interval.
+      hostPolls.mouse-battery = ''
+        (defpoll mouse-battery :interval "300s" :initial '{"text": "", "tooltip": "", "class": ""}' "sidebar-mouse-battery")
+      '';
+
+      hostScripts.mouse-battery = script "sidebar-mouse-battery" [
+        pkgs.gnugrep
+        pkgs.solaar
+      ];
+
+      enabledModules = attrs: lib.attrVals (lib.filter (m: attrs ? ${m}) config.extraModules) attrs;
+
       hostYuck = pkgs.writeText "host.yuck" ''
+        ${lib.concatStrings (enabledModules hostPolls)}
         (defwidget host-modules []
           (box :orientation "v" :space-evenly false :spacing 5
             ${lib.concatMapStrings (m: hostModules.${m}) config.extraModules}))
@@ -130,7 +144,7 @@ topLevel@{ inputs, ... }:
       config = {
         package = pkgs.eww;
         flags."--config" = "${configDir}";
-        runtimePkgs = scripts ++ [ pkgs.wireplumber ];
+        runtimePkgs = scripts ++ enabledModules hostScripts ++ [ pkgs.wireplumber ];
       };
     };
 

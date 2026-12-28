@@ -97,6 +97,7 @@ topLevel: {
               (topLevel.config.hyprland.perHost.${config.networking.hostName} or "")
             ]
             ++ lib.attrValues topLevel.config.hyprland.lua
+            ++ lib.attrValues config.blizzard.hyprland.lua
           )
         )
         + "\n";
@@ -125,35 +126,43 @@ topLevel: {
       ) { };
     in
     {
-      programs.hyprland = {
-        enable = true;
-        package = hyprland;
-        withUWSM = true;
-        xwayland.enable = true;
-      };
-      programs.uwsm.enable = true;
-      security.pam.services.hyprlock = { };
-      users = {
-        users.greeter.group = "greeter";
-        groups.greeter = { };
+      options.blizzard.hyprland.lua = lib.mkOption {
+        type = lib.types.attrsOf lib.types.lines;
+        default = { };
+        description = "Lua fragments from NixOS modules, appended to the Hyprland config.";
       };
 
-      services.greetd = {
-        enable = true;
-        settings = {
-          default_session = {
-            command = "${lib.getExe pkgs.tuigreet} --remember --cmd '${hyprland}/bin/start-hyprland --path ${lib.getExe hyprland}'";
-            user = "greeter";
-          };
-          initial_session = {
-            # Exiting hands over to the password greeter.
-            command = toString (
-              pkgs.writeShellScript "initial-session" ''
-                [ -e ${config.blizzard.lockdown.flag} ] && exit 0
-                exec ${hyprland}/bin/start-hyprland --path ${lib.getExe hyprland}
-              ''
-            );
-            user = "goose";
+      config = {
+        programs.hyprland = {
+          enable = true;
+          package = hyprland;
+          withUWSM = true;
+          xwayland.enable = true;
+        };
+        programs.uwsm.enable = true;
+        security.pam.services.hyprlock = { };
+        users = {
+          users.greeter.group = "greeter";
+          groups.greeter = { };
+        };
+
+        services.greetd = {
+          enable = true;
+          settings = {
+            default_session = {
+              command = "${lib.getExe pkgs.tuigreet} --remember --cmd '${hyprland}/bin/start-hyprland --path ${lib.getExe hyprland}'";
+              user = "greeter";
+            };
+            initial_session = {
+              # Exiting hands over to the password greeter.
+              command = toString (
+                pkgs.writeShellScript "initial-session" ''
+                  [ -e ${config.blizzard.lockdown.flag} ] && exit 0
+                  exec ${hyprland}/bin/start-hyprland --path ${lib.getExe hyprland}
+                ''
+              );
+              user = "goose";
+            };
           };
         };
       };

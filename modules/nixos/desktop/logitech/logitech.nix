@@ -15,6 +15,10 @@
         enableGraphical = true;
       };
 
+      blizzard.hyprland.lua.logitech = lib.mkIf hyprland (builtins.readFile ./hyprland.lua);
+
+      wrappers.eww.extraModules = [ "mouse-battery" ];
+
       environment.etc."solaar/rules.yaml" = lib.mkIf hyprland { source = ./hyprland-rules.yaml; };
 
       # Solaar reads rules from a fixed path in the home directory.
@@ -29,9 +33,11 @@
         partOf = [ "graphical-session.target" ];
         wantedBy = [ "graphical-session.target" ];
         unitConfig.ConditionEnvironment = "WAYLAND_DISPLAY";
-        restartTriggers = lib.optional hyprland ./hyprland-rules.yaml;
+        restartTriggers = [ ./solaar-config.yaml ] ++ lib.optional hyprland ./hyprland-rules.yaml;
         path = lib.optional hyprland config.programs.hyprland.package;
         serviceConfig = {
+          # Solaar rewrites its config while it runs, so each start resets it from a writable copy.
+          ExecStartPre = "${lib.getExe' pkgs.coreutils "install"} -Dm644 ${./solaar-config.yaml} %h/.config/solaar/config.yaml";
           ExecStart = "${pkgs.solaar}/bin/solaar --window=hide";
           Restart = "on-failure";
           RestartSec = 10;
