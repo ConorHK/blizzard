@@ -9,13 +9,15 @@ topLevel: {
     }:
     let
       fzf = topLevel.config.flake.wrappers.fzf.wrap { inherit pkgs; };
-      globalConfig = pkgs.writeText "gitconfig" ''
-        ${builtins.readFile ./config}
-        [core]
-        	excludesFile = ${./ignore}
-
-        ${config.extraConfig}
-      '';
+      globalConfig =
+        pkgs.runCommand "gitconfig"
+          {
+            inherit (config) extraConfig;
+            passAsFile = [ "extraConfig" ];
+          }
+          ''
+            cat ${./config} "$extraConfigPath" > $out
+          '';
     in
     {
       imports = [ wlib.modules.default ];
@@ -29,6 +31,8 @@ topLevel: {
       config = {
         package = pkgs.git;
         env.GIT_CONFIG_GLOBAL = "${globalConfig}";
+        # git reads a relative excludesFile from the working tree, so the shared config cannot name the file beside it.
+        flags."-c" = "core.excludesFile=${./ignore}";
         runtimePkgs = [
           pkgs.git-lfs
           # The switch-branch alias must get the fzf that carries its options.
