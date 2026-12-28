@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set -euo pipefail
 # Usage: claude-merge-mcp-servers <servers.json>, whose servers win by name.
 
 target="$HOME/.claude.json"

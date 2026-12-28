@@ -26,24 +26,10 @@
         programs.claude = {
           enable = true;
           package = null;
-          settings = {
-            model = "sonnet";
-            effortLevel = null;
-            hooks.SessionStart = [
-              {
-                hooks = [
-                  {
-                    type = "command";
-                    command = "echo extra";
-                  }
-                ];
-              }
-            ];
-            permissions.allow = [ "Bash(extra:*)" ];
-          };
+          settingsFragments = [ ./extra-settings.json ];
           rules.extra = pkgs.writeText "extra.md" "An extra rule.";
           commands.hello = pkgs.writeText "hello.md" "Say hello.";
-          mcpServers.extra.command = "extra-mcp";
+          mcpServerFragments = [ ./extra-mcp-servers.json ];
         };
       };
       off = home { };

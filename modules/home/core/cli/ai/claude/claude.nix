@@ -1,4 +1,4 @@
-{
+topLevel: {
   # pi-claude-bridge already allows claude-code as unfree.
   flake.modules.homeManager.claude =
     {
@@ -9,7 +9,7 @@
     }:
     let
       cfg = config.programs.claude;
-      settingsFormat = pkgs.formats.json { };
+      inherit (topLevel.config.flake.lib) mergeJson;
       home = config.home.homeDirectory;
       worktree = pkgs.writeShellApplication {
         name = "claude-worktree";
@@ -24,22 +24,8 @@
         runtimeInputs = [ pkgs.jq ];
         text = builtins.readFile ./statusline.sh;
       };
-      hook = command: [
-        {
-          hooks = [
-            {
-              type = "command";
-              inherit command;
-            }
-          ];
-        }
-      ];
-      worktreeHook = event: hook "${lib.getExe worktree} ${event}";
-      # A null takes a default away, since a lower module cannot unset a key.
-      settingsFile = settingsFormat.generate "claude-settings.json" (
-        lib.filterAttrsRecursive (_: value: value != null) cfg.settings
-      );
-      mcpFile = settingsFormat.generate "claude-mcp-servers.json" cfg.mcpServers;
+      settingsFile = mergeJson pkgs "claude-settings.json" { fragments = cfg.settingsFragments; };
+      mcpFile = mergeJson pkgs "claude-mcp-servers.json" { fragments = cfg.mcpServerFragments; };
       # Claude Code reads user-scope servers only from ~/.claude.json, which also holds its own state.
       mergeMcp = pkgs.writeShellApplication {
         name = "claude-merge-mcp-servers";
@@ -59,10 +45,11 @@
           default = pkgs.claude-code;
           description = "Claude Code package. Null when something else installs it.";
         };
-        settings = lib.mkOption {
-          inherit (settingsFormat) type;
-          default = { };
-          description = "Contents of ~/.claude/settings.json. Lists set in several places are joined, so hooks and permissions add up; a null removes a default.";
+        settingsFragments = lib.mkOption {
+          type = lib.types.listOf lib.types.path;
+          default = [ ];
+          example = lib.literalExpression "[ ./permissions.json ]";
+          description = "JSON files merged in order into ~/.claude/settings.json: objects merge, lists join, a later scalar wins and a null removes a key.";
         };
         rules = lib.mkOption {
           type = lib.types.attrsOf lib.types.path;
@@ -74,47 +61,23 @@
           default = { };
           description = "Slash commands installed to ~/.claude/commands/<name>.md.";
         };
-        mcpServers = lib.mkOption {
-          inherit (settingsFormat) type;
-          default = { };
-          description = "User-scope MCP servers, merged into ~/.claude.json by name.";
+        mcpServerFragments = lib.mkOption {
+          type = lib.types.listOf lib.types.path;
+          default = [ ];
+          description = "JSON files of user-scope MCP servers by name, merged into the mcpServers of ~/.claude.json.";
         };
       };
 
       config = lib.mkIf cfg.enable {
-        programs.claude.settings = {
-          model = lib.mkDefault "claude-opus-5-5";
-          effortLevel = lib.mkDefault "medium";
-          includeCoAuthoredBy = lib.mkDefault false;
-          tui = lib.mkDefault "fullscreen";
-          statusLine = {
-            type = lib.mkDefault "command";
-            command = lib.mkDefault (lib.getExe statusline);
-          };
-          env = {
-            # Auto mode will not engage without this opt-in.
-            CLAUDE_CODE_ENABLE_AUTO_MODE = lib.mkDefault "1";
-            CLAUDE_CODE_PLUGIN_DIRS = lib.mkDefault "${./sudo-ssh}";
-          };
-          # Events only Claude Code has; the hooks both harnesses run are in programs.ai.hooks.
-          hooks = {
-            WorktreeCreate = worktreeHook "create";
-            WorktreeRemove = worktreeHook "remove";
-          };
-          permissions = {
-            defaultMode = lib.mkDefault "auto";
-            allow = [
-              "Read"
-              "Grep"
-              "Glob"
-              "WebFetch"
-              "WebSearch"
-            ];
-          };
-        };
+        programs.claude.settingsFragments = lib.mkBefore [ ./settings.json ];
 
         home = {
-          packages = lib.optional (cfg.package != null) cfg.package;
+          packages = [
+            worktree
+            statusline
+          ]
+          ++ lib.optional (cfg.package != null) cfg.package;
+          file.".claude/sudo-ssh".source = ./sudo-ssh;
           # Copies, not links: Claude Code rewrites settings.json, and a copy replaces a file an older setup left there.
           activation.claudeSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] (
             lib.concatLines (
@@ -123,7 +86,7 @@
               ++ lib.mapAttrsToList (
                 name: src: "run install -Dm644 ${src} ${home}/.claude/commands/${name}.md"
               ) cfg.commands
-              ++ lib.optional (cfg.mcpServers != { }) "run ${lib.getExe mergeMcp} ${mcpFile}"
+              ++ lib.optional (cfg.mcpServerFragments != [ ]) "run ${lib.getExe mergeMcp} ${mcpFile}"
             )
           );
         };

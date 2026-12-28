@@ -1,8 +1,8 @@
-# shellcheck shell=bash
+#!/usr/bin/env bash
+set -euo pipefail
 # Claude Code worktree hooks: a jj workspace in a jj repo, else a git worktree.
 # Usage: claude-worktree create|remove, with the hook's JSON on stdin.
 # Only the created path may reach stdout, so everything else goes to stderr.
-set -euo pipefail
 exec 3>&1 1>&2
 
 input=$(cat)

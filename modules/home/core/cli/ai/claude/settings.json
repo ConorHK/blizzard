@@ -1,0 +1,46 @@
+{
+  "model": "claude-opus-5-5",
+  "effortLevel": "medium",
+  "includeCoAuthoredBy": false,
+  "tui": "fullscreen",
+  "statusLine": {
+    "type": "command",
+    "command": "claude-statusline"
+  },
+  "env": {
+    "CLAUDE_CODE_ENABLE_AUTO_MODE": "1",
+    "CLAUDE_CODE_PLUGIN_DIRS": "~/.claude/sudo-ssh"
+  },
+  "hooks": {
+    "WorktreeCreate": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "claude-worktree create"
+          }
+        ]
+      }
+    ],
+    "WorktreeRemove": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "claude-worktree remove"
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "defaultMode": "auto",
+    "allow": [
+      "Read",
+      "Grep",
+      "Glob",
+      "WebFetch",
+      "WebSearch"
+    ]
+  }
+}

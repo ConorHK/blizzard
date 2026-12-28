@@ -1,0 +1,11 @@
+{
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "ogham-claude hook" }] }],
+    "UserPromptSubmit": [{ "hooks": [{ "type": "command", "command": "ogham-claude hook" }] }],
+    "Stop": [{ "hooks": [{ "type": "command", "command": "ogham-claude hook" }] }],
+    "SessionEnd": [{ "hooks": [{ "type": "command", "command": "ogham-claude hook" }] }]
+  },
+  "permissions": {
+    "allow": ["Skill(task)", "Bash(ogham-claude:*)"]
+  }
+}

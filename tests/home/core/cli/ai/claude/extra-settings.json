@@ -1,0 +1,8 @@
+{
+  "model": "sonnet",
+  "effortLevel": null,
+  "hooks": {
+    "SessionStart": [{ "hooks": [{ "type": "command", "command": "echo extra" }] }]
+  },
+  "permissions": { "allow": ["Bash(extra:*)"] }
+}
