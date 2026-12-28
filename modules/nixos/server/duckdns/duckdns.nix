@@ -17,16 +17,9 @@
           # Expose the token at $CREDENTIALS_DIRECTORY/token, kept out of argv.
           LoadCredential = "token:${config.age.secrets.duckdns-token.path}";
         };
-        script = ''
-          set -euo pipefail
-          token="$(cat "$CREDENTIALS_DIRECTORY/token")"
-          # Empty ip= => DuckDNS uses the request source IP (this host's WAN IP).
-          # DuckDNS answers a 502 about once a day; curl retries those.
-          resp="$(${pkgs.curl}/bin/curl -fsS --retry 4 --retry-delay 15 --max-time 20 \
-            "https://www.duckdns.org/update?domains=${domain}&token=$token&ip=")"
-          echo "duckdns: ${domain}.duckdns.org -> $resp"
-          [ "$resp" = "OK" ]
-        '';
+        path = [ pkgs.curl ];
+        environment.DUCKDNS_DOMAIN = domain;
+        script = builtins.readFile ./update.sh;
       };
 
       systemd.timers.duckdns = {
