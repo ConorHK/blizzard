@@ -76,12 +76,14 @@
 
             # MCP servers: one definition, each harness's own fields and its own way to ask first.
             echo '{"mcpServers": {"old": {"command": "old-mcp"}}, "settings": {"kept": true}}' >"$HOME/.pi/agent/mcp-adapter.json"
-            "$(grep -o '/nix/store/[^ ]*/bin/pi-merge-mcp-adapter' <<<"$piMcp")"
+            read -r merge config < <(grep -o '/nix/store/[^ ]*/bin/pi-merge-mcp-adapter [^ ]*' <<<"$piMcp")
+            "$merge" "$config"
             jq -e '.settings == {"kept": true, "approveTools": "destructive"} and .mcpServers.old.command == "old-mcp"' "$HOME/.pi/agent/mcp-adapter.json"
             jq -e '.mcpServers.tickets == {"command": "tickets-mcp", "args": ["--all"], "approveTools": ["delete*", "put*"], "lifecycle": "lazy"}' "$HOME/.pi/agent/mcp-adapter.json"
             jq -e '.mcpServers.reader == {"command": "reader-mcp", "approveTools": false}' "$HOME/.pi/agent/mcp-adapter.json"
 
-            "$(grep -o '/nix/store/[^ ]*/bin/claude-merge-mcp-servers' <<<"$claude")"
+            read -r merge servers < <(grep -o '/nix/store/[^ ]*/bin/claude-merge-mcp-servers [^ ]*' <<<"$claude")
+            "$merge" "$servers"
             jq -e '.mcpServers == {"tickets": {"command": "tickets-mcp", "args": ["--some"]}, "reader": {"command": "reader-mcp"}}' "$HOME/.claude.json"
             jq -e '.permissions.ask == ["mcp__tickets__delete*", "mcp__tickets__put*"]' "$settings"
             jq -e '.permissions.allow | index("mcp__reader__*") != null and index("Read") != null' "$settings"

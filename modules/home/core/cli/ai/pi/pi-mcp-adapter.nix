@@ -32,16 +32,7 @@ in
       merge = pkgs.writeShellApplication {
         name = "pi-merge-mcp-adapter";
         runtimeInputs = [ pkgs.jq ];
-        text = ''
-          target="$HOME/.pi/agent/mcp-adapter.json"
-          mkdir -p "$(dirname "$target")"
-          [ -f "$target" ] || printf '{}\n' > "$target"
-          jq --slurpfile cfg ${configFile} '
-            .mcpServers = ((.mcpServers // {}) + $cfg[0].mcpServers)
-            | .settings = ((.settings // {}) + $cfg[0].settings)
-          ' "$target" > "$target.tmp"
-          mv "$target.tmp" "$target"
-        '';
+        text = builtins.readFile ./merge-mcp-adapter.sh;
       };
     in
     {
@@ -67,7 +58,7 @@ in
         };
         home.activation.piMcpAdapter = lib.mkIf (cfg.servers != { } || cfg.settings != { }) (
           lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-            run ${lib.getExe merge}
+            run ${lib.getExe merge} ${configFile}
           ''
         );
       };

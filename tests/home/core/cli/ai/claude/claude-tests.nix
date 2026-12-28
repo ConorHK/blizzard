@@ -81,8 +81,8 @@
             export HOME=$PWD/home
             mkdir -p "$HOME"
             echo '{"oauth": "kept", "mcpServers": {"old": {"command": "old-mcp"}}}' >"$HOME/.claude.json"
-            merge=$(grep -o '/nix/store/[^ ]*/bin/claude-merge-mcp-servers' <<<"$extended")
-            "$merge" && "$merge"
+            read -r merge servers < <(grep -o '/nix/store/[^ ]*/bin/claude-merge-mcp-servers [^ ]*' <<<"$extended")
+            "$merge" "$servers" && "$merge" "$servers"
             jq -e '.oauth == "kept" and .mcpServers.old.command == "old-mcp" and .mcpServers.extra.command == "extra-mcp"' "$HOME/.claude.json"
 
             # Off by default: a home with the ai module gets nothing of Claude Code.

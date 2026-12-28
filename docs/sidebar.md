@@ -4,7 +4,7 @@ Desktops show an eww sidebar on the left edge. It holds the clock, the
 workspace strip and the status modules.
 
 ```
-modules/nixos/desktop/wayland/sidebar.nix   user service: eww daemon, then one window per screen
+modules/nixos/desktop/wayland/sidebar/      user service: eww daemon, then one window per screen
 modules/wrappers/eww/                        eww config and the scripts it runs
 modules/packages/ws-thumbs/                  workspace capture for hover thumbnails
 ```

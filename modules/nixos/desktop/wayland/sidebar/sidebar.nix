@@ -15,28 +15,13 @@ in
       open = pkgs.writeShellApplication {
         name = "sidebar-open";
         runtimeInputs = [
+          config.wrappers.eww.wrapper
           pkgs.coreutils
           pkgs.gnugrep
           pkgs.jq
         ];
-        text = ''
-          for _ in $(seq 50); do
-            ${eww} ping >/dev/null 2>&1 && break
-            sleep 0.1
-          done
-          ${
-            if config.wrappers.eww.output != null then
-              "screens=(${lib.escapeShellArg config.wrappers.eww.output})"
-            else
-              "mapfile -t screens < <(hyprctl monitors -j | jq -r '.[].name')"
-          }
-          args=()
-          for screen in "''${screens[@]}"; do
-            args+=("sidebar:$screen" --arg "$screen:screen=$screen")
-          done
-          # A slow reply makes eww start a second daemon unless told not to.
-          ${eww} --no-daemonize open-many "''${args[@]}" || ${eww} active-windows | grep -q sidebar
-        '';
+        runtimeEnv.SIDEBAR_OUTPUT = toString config.wrappers.eww.output;
+        text = builtins.readFile ./sidebar-open.sh;
       };
     in
     {

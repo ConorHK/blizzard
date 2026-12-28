@@ -44,12 +44,7 @@
       mergeMcp = pkgs.writeShellApplication {
         name = "claude-merge-mcp-servers";
         runtimeInputs = [ pkgs.jq ];
-        text = ''
-          target="$HOME/.claude.json"
-          [ -f "$target" ] || printf '{}\n' > "$target"
-          jq --slurpfile servers ${mcpFile} '.mcpServers = ((.mcpServers // {}) + $servers[0])' "$target" > "$target.tmp"
-          mv "$target.tmp" "$target"
-        '';
+        text = builtins.readFile ./merge-mcp-servers.sh;
       };
       # Claude Code reads every ~/.claude/rules/*.md as user memory.
       ruleInstalls = lib.mapAttrsToList (
@@ -128,7 +123,7 @@
               ++ lib.mapAttrsToList (
                 name: src: "run install -Dm644 ${src} ${home}/.claude/commands/${name}.md"
               ) cfg.commands
-              ++ lib.optional (cfg.mcpServers != { }) "run ${lib.getExe mergeMcp}"
+              ++ lib.optional (cfg.mcpServers != { }) "run ${lib.getExe mergeMcp} ${mcpFile}"
             )
           );
         };
