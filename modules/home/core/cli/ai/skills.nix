@@ -23,14 +23,15 @@
             };
           in
           {
-            ".agents/skills/${name}" = skill;
+            # Not ~/.agents/skills: every Agent Skills tool reads that, so a skill could not be held back from one.
+            ".pi/agent/skills/${name}" = skill;
             # Claude Code reads only its own folder, not the shared one.
             ".claude/skills/${name}" = skill;
           }
         ) cfg.skills;
 
         programs.pi.jail.readOnly = lib.mkIf (cfg.skills != { }) [
-          "${config.home.homeDirectory}/.agents/skills"
+          "${config.home.homeDirectory}/.pi/agent/skills"
         ];
       };
     };

@@ -13,6 +13,7 @@
           "approve"
           "pi"
           "claude"
+          "antigravity"
         ];
       rulesFor =
         pick:
@@ -47,7 +48,7 @@
               claude.args = [ "--read-only" ];
             };
           };
-          description = "MCP servers for every harness, as command, args and env. approve lists tool-name globs that need the user's yes, or is false for a server that only reads. Fields under pi or claude reach that harness alone and win over the shared ones.";
+          description = "MCP servers for every harness, as command, args and env. approve lists tool-name globs that need the user's yes, or is false for a server that only reads. Fields under pi, claude or antigravity reach that harness alone and win over the shared ones.";
         };
       };
 

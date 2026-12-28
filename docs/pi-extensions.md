@@ -106,4 +106,4 @@ The check also fails when pi does not list a skill from
 `programs.ai.skills`, because pi skips a malformed `SKILL.md` without an
 error. Skills are not tied to one harness:
 [`skills.nix`](../modules/home/core/cli/ai/skills.nix) installs each one to
-`~/.agents/skills`, which pi reads, and to `~/.claude/skills`.
+`~/.pi/agent/skills`, which pi reads, and to `~/.claude/skills`.

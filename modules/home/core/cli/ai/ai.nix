@@ -28,6 +28,10 @@ in
         ai = {
           inherit rules;
           skills.simple-english = "${simpleEnglish}/skills/simple-english";
+          antigravity = {
+            rules.adhd-output.enabled = lib.mkDefault false;
+            skills.simple-english.enabled = lib.mkDefault false;
+          };
         };
         pi = {
           settings = lib.mapAttrs (_: lib.mkDefault) {

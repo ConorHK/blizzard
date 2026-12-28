@@ -27,7 +27,10 @@ topLevel: {
         JJ_EMAIL = "$(cat ${config.age.secrets.git-email.path})";
       };
 
-      programs.claude.enable = true;
+      programs = {
+        claude.enable = true;
+        ai.antigravity.enable = true;
+      };
 
       imports = with topLevel.config.flake.modules.homeManager; [
         agenix

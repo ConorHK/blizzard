@@ -22,7 +22,7 @@ harness module renders it in its own format:
 | Option | pi | Claude Code |
 |---|---|---|
 | `rules` | Joined into `~/.pi/agent/AGENTS.md` | One file each in `~/.claude/rules` |
-| `skills` | `~/.agents/skills` | `~/.claude/skills` |
+| `skills` | `~/.pi/agent/skills` | `~/.claude/skills` |
 | `env` | Exported by the `pi` wrapper | `env` in `settings.json` |
 | `mcpServers` | Merged into `~/.pi/agent/mcp-adapter.json` | Merged into `~/.claude.json` |
 | `hooks` | Run by the `ai-hooks` extension | `hooks` in `settings.json` |
@@ -162,3 +162,73 @@ A feature that needs more of one harness stays a pair: one command that does
 the work, a hook entry in `programs.claude.settings` and an extension in
 `programs.pi`. Ogham is a pair, since its pi side opens dialogs and reads the
 session's branch, which a hook cannot.
+
+## Antigravity
+
+`programs.ai.antigravity.enable` installs Google Antigravity and hands it the
+whole shared setup:
+
+| Option | Antigravity |
+|---|---|
+| `rules` | One file each in `~/.gemini/config/rules`, marked `trigger: always_on` |
+| `skills` | `~/.gemini/config/skills` |
+| `env` | Set by a wrapper around `antigravity-ide` |
+| `mcpServers` | Merged by name into `~/.gemini/config/mcp_config.json` |
+| `hooks` | Merged as the `ai` entry into `~/.gemini/config/hooks.json` |
+
+The IDE edits both JSON files from its own menus, so the module merges into
+them and never owns them. It leaves `~/.gemini/GEMINI.md` to the IDE.
+
+Shared skills stay out of `~/.agents/skills`: every Agent Skills tool reads
+that folder, Antigravity included, so a skill there could not be held back.
+
+Each shared rule and skill has a switch, on unless set:
+
+```nix
+programs.ai.antigravity = {
+  rules.adhd-output.enabled = false;
+  skills.simple-english.enabled = false;
+};
+```
+
+This repo turns those two off with `mkDefault`, so a home turns them back on
+with a plain `true`.
+
+### Hooks
+
+Antigravity has its own hook protocol, with other event names, camelCase
+JSON and its own tool names. [`antigravity-adapter.sh`](../modules/home/core/cli/ai/hooks/antigravity-adapter.sh)
+runs each shared hook between the two, so the command still sees Claude
+Code's protocol:
+
+| Shared event | Antigravity event |
+|---|---|
+| `SessionStart` | `SessionStart` |
+| `UserPromptSubmit` | `PreInvocation`, once per new prompt text |
+| `PreToolUse`, `PostToolUse` | The same, for every tool; the adapter applies `matcher` |
+| `Stop` | `Stop` |
+| `SessionEnd` | None; Antigravity has no such event |
+
+Tool names reach the hook as Claude Code's: `run_command` is `Bash`,
+`read_file` is `Read`, `write_file` is `Write`, `edit_file` is `Edit`, and an
+MCP call is `mcp__<server>__<tool>`. The native arguments stay in
+`tool_input` beside the mapped ones.
+
+What a hook says back:
+
+- `permissionDecision` from `PreToolUse`: `deny` blocks with its reason,
+  `allow` approves, `ask` asks.
+- `additionalContext` from the session and prompt events: added as a system
+  message. Antigravity has no channel for it after a tool runs.
+- `continue = false` from `UserPromptSubmit`: ends the run.
+- `decision = "block"` from `Stop`: keeps the agent going with the reason.
+- `systemMessage`: dropped; Antigravity has nowhere to show it.
+
+`interactive` hooks skip subagent conversations. `AI_HARNESS` is
+`antigravity`.
+
+### MCP approval
+
+Antigravity asks before any MCP tool its permissions do not name, so an
+`approve` list holds. `approve = false` does not reach it: the IDE keeps its
+permissions where the docs do not say.
