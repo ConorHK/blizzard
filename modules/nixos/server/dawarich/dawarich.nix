@@ -55,13 +55,8 @@ in
           pkgs.gzip
           pkgs.coreutils
         ];
-        text = ''
-          dir=${dataDir}/dumps
-          mkdir -p "$dir"
-          podman exec dawarich-db pg_dumpall --clean --if-exists --username=postgres \
-            | gzip >"$dir/dawarich.sql.gz.tmp"
-          mv -f "$dir/dawarich.sql.gz.tmp" "$dir/dawarich.sql.gz"
-        '';
+        runtimeEnv.DAWARICH_DUMP_DIR = "${dataDir}/dumps";
+        text = builtins.readFile ./db-dump.sh;
       };
     in
     {
