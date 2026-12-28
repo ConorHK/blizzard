@@ -1,0 +1,42 @@
+{
+  "close_on_focus_loss": true,
+  "escape_key_behavior": "navigate_back",
+  "font": {
+    "normal": {
+      "family": "creeper",
+      "size": 11.25
+    },
+    "rendering": "native"
+  },
+  "launcher_window": {
+    "layer_shell": {
+      "keyboard_interactivity": "exclusive",
+      "layer": "overlay"
+    },
+    "opacity": 1,
+    "rounding": 0
+  },
+  "pop_to_root_on_close": true,
+  "providers": {
+    "@gebeto/translate": {
+      "preferences": {
+        "lang2": "es"
+      }
+    },
+    "@samlinville/tailscale": {
+      "preferences": {
+        "tailscalePath": "/run/current-system/sw/bin/tailscale"
+      }
+    },
+    "applications": {
+      "preferences": {
+        "launchPrefix": "hypr-launch"
+      }
+    }
+  },
+  "theme": {
+    "dark": {
+      "name": "blizzard"
+    }
+  }
+}
