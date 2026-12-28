@@ -2,46 +2,6 @@ _:
 let
   url = "share.photos.goosebox.org";
   port = "3010";
-
-  # Metadata is per-field opt-in upstream.
-  settings.ipp = {
-    allowDownload = 1;
-
-    showMetadata = {
-      description = {
-        caption = true;
-        sidebar = true;
-      };
-      exif = {
-        dateTimeOriginal = true;
-        timeZone = true;
-        fileName = true;
-        dimensions = true;
-        fileSize = true;
-        make = true;
-        model = true;
-        lensModel = true;
-        exposureTime = true;
-        iso = true;
-        fNumber = true;
-        focalLength = true;
-      };
-      location = {
-        city = true;
-        state = true;
-        country = true;
-        gps = true;
-        webLink = true;
-      };
-    };
-
-    gallery = {
-      showExpiryDate = true;
-      groupByDate = true;
-    };
-
-    lightbox.showDownload = true;
-  };
 in
 {
   flake.monitoringChecks.immich-public-proxy = {
@@ -50,9 +10,10 @@ in
   };
 
   flake.modules.nixos.immich-public-proxy =
-    { pkgs, ... }:
+    _:
     let
-      configFile = pkgs.writeText "ipp-config.json" (builtins.toJSON settings);
+      # Metadata is per-field opt-in upstream.
+      configFile = ./immich-public-proxy.json;
     in
     {
       home-manager.users.containers.virtualisation.quadlet = {
