@@ -1,6 +1,6 @@
 { config, lib, ... }:
 let
-  inherit (config.flake.lib) base16Scheme fonts renderScheme;
+  inherit (config.flake.lib) base16Scheme renderScheme;
   c = base16Scheme;
 
   # The 22-colour base16 terminal palette, indexed by colour number.
@@ -33,19 +33,7 @@ in
   flake.modules.nixos.desktop.console.colors = map (lib.removePrefix "#") (lib.sublist 0 16 palette);
 
   flake.modules.homeManager.desktop = {
-    xresources.properties = {
-      "*.faceName" = fonts.monospace;
-      "*.faceSize" = toString fonts.sizes.terminal;
-      "*.renderFont" = true;
-      "*foreground" = c.base05;
-      "*background" = c.base00;
-      "*cursorColor" = c.base05;
-    }
-    // lib.listToAttrs (
-      lib.imap0 (i: hex: lib.nameValuePair "*color${toString i}" hex) (
-        lib.sublist 0 8 palette ++ [ c.base02 ] ++ lib.drop 9 palette
-      )
-    );
+    xresources.extraConfig = renderScheme (builtins.readFile ./terminal.Xresources);
 
     home.pointerCursor.x11.enable = true;
 

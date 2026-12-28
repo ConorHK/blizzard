@@ -11,12 +11,8 @@
       inherit (inputs.self.packages.${pkgs.stdenv.hostPlatform.system}) creeper-otf creeper-ttf;
       home = "${config.xdg.configHome}/herdr-app";
 
-      look = {
-        theme = "alduin";
-        font = "creeper";
-        # Creeper is a 15px font; other sizes draw blank or blurred.
-        font_size = 15;
-      };
+      # Creeper is a 15px font; other sizes draw blank or blurred.
+      look = lib.importJSON ./look.json;
 
       # macOS draws no bitmap-only fonts, so it gets the traced outlines.
       font =
@@ -63,7 +59,7 @@
           settings=${home}/settings.json
           mkdir -p ${home}
           { cat "$settings" 2>/dev/null || echo '{}'; } \
-            | ${lib.getExe pkgs.jq} '. + ${builtins.toJSON look} | del(.ui_font)' > "$settings.new"
+            | ${lib.getExe pkgs.jq} --slurpfile look ${./look.json} '. + $look[0] | del(.ui_font)' > "$settings.new"
           mv "$settings.new" "$settings"
         fi
       '';

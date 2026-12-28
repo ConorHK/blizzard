@@ -26,22 +26,15 @@ alias gl "git log --graph --pretty=format:'%Cred%h%Creset -%C(yellow)%d%Creset %
 alias gd "git -c diff.external=difft diff"
 alias grc "git -c diff.external=difft show --ext-diff"
 
-alias ls "@eza@ --hyperlink=auto --group --icons --git --header --all"
-alias l "@eza@ --hyperlink=auto --group --icons --git --header --all --long"
-alias lt "@eza@ --hyperlink=auto --group --icons --git --header --all --tree"
-alias tree "@eza@ --hyperlink=auto --group --icons --git --header --all --tree"
+alias ls "eza --hyperlink=auto --group --icons --git --header --all"
+alias l "eza --hyperlink=auto --group --icons --git --header --all --long"
+alias lt "eza --hyperlink=auto --group --icons --git --header --all --tree"
+alias tree "eza --hyperlink=auto --group --icons --git --header --all --tree"
 alias la "eza -a"
 alias ll "eza -l"
 alias lla "eza -la"
 
-# puffer-fish: !! and !$ expand as they do in bash.
-set fish_function_path $fish_function_path[1] @puffer@/functions $fish_function_path[2..-1]
-for file in @puffer@/conf.d/*.fish
-    source $file
-end
-
-source @fzf@/share/fzf/key-bindings.fish
-source @fzf@/share/fzf/completion.fish
+fzf --fish | source
 
     # vim mode
     fish_vi_key_bindings
@@ -50,25 +43,34 @@ source @fzf@/share/fzf/completion.fish
     set fish_cursor_replace_one underscore blink
     set fish_cursor_visual      block
 
-@zoxide@ init fish | source
-@nixYourShell@ fish | source
+zoxide init fish | source
+nix-your-shell fish | source
 
 function __fish_command_not_found_handler --on-event fish_command_not_found
-    @commandNotFound@ $argv
+    # nix-index ships its handler for bash only.
+    set -l locate (command -s nix-locate)
+    or begin
+        __fish_default_command_not_found_handler $argv
+        return
+    end
+    set -l handler (path dirname (path dirname $locate))/etc/profile.d/command-not-found.sh
+    bash -c 'source "$0"; command_not_found_handle "$@"' $handler $argv
 end
 
-@carapace@ _carapace fish | source
+carapace _carapace fish | source
 
-# jj prompt in jj repos, git prompt elsewhere
+# jj prompt in jj repos, git prompt elsewhere, both from the directory of the default config.
+set -q STARSHIP_CONFIG; or set -gx STARSHIP_CONFIG ~/.config/starship.toml
+set -g __starship_dir (path dirname $STARSHIP_CONFIG)
 function __starship_pick --on-variable PWD
     if jj root >/dev/null 2>&1
-        set -gx STARSHIP_CONFIG @starshipConfig@/starship-jj.toml
+        set -gx STARSHIP_CONFIG $__starship_dir/starship-jj.toml
     else
-        set -gx STARSHIP_CONFIG @starshipConfig@/starship.toml
+        set -gx STARSHIP_CONFIG $__starship_dir/starship.toml
     end
 end
 __starship_pick
 
 if test "$TERM" != dumb
-    @starship@ init fish | source
+    starship init fish | source
 end

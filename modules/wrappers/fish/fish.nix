@@ -21,22 +21,7 @@ topLevel@{ inputs, ... }:
       };
 
       nixIndex = inputs.nix-index-database.packages.${pkgs.stdenv.hostPlatform.system}.nix-index-with-db;
-      commandNotFound = pkgs.writeShellScript "command-not-found" ''
-        source ${nixIndex}/etc/profile.d/command-not-found.sh
-        command_not_found_handle "$@"
-      '';
-
-      shared = pkgs.replaceVars (inputs.self.lib.themed pkgs ./config.fish) {
-        inherit commandNotFound;
-        inherit (wrapped) fzf;
-        carapace = lib.getExe pkgs.carapace;
-        eza = lib.getExe pkgs.eza;
-        nixYourShell = lib.getExe pkgs.nix-your-shell;
-        puffer = pkgs.fishPlugins.puffer.src;
-        starship = lib.getExe wrapped.starship;
-        starshipConfig = wrapped.starship.configDir;
-        zoxide = lib.getExe pkgs.zoxide;
-      };
+      shared = inputs.self.lib.themed pkgs ./config.fish;
 
       configFile =
         pkgs.runCommand "config.fish"
@@ -65,6 +50,16 @@ topLevel@{ inputs, ... }:
         # A login shell is started as "-fish", which only a binary wrapper passes on.
         wrapperImplementation = "binary";
         flags."--init-command" = "source ${configFile}";
+        # fish loads puffer-fish from here, so !! and !$ expand as they do in bash.
+        prefixVar = [
+          [
+            "XDG_DATA_DIRS"
+            ":"
+            "${pkgs.fishPlugins.puffer}/share"
+          ]
+        ];
+        # config.fish picks the jj prompt from the same directory.
+        envDefault.STARSHIP_CONFIG = "${wrapped.starship.configDir}/starship.toml";
         # What the aliases, the prompt and the completions call, for a host that has none of it.
         runtimePkgs = lib.attrValues wrapped ++ [
           pkgs.carapace
@@ -72,6 +67,8 @@ topLevel@{ inputs, ... }:
           pkgs.duf
           pkgs.dust
           pkgs.eza
+          pkgs.nix-your-shell
+          nixIndex
           pkgs.wget
           pkgs.zoxide
         ];
