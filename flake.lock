@@ -550,11 +550,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795650544,
-        "narHash": "sha256-VeQo721pVbHauagH//gGwQBX3vLkGRj2DQTWJCOKfzI=",
+        "lastModified": 1798491465,
+        "narHash": "sha256-9kkbQe87+aByIdqTJi62GbnqgOQYDD23n1Hsyte9wkY=",
         "owner": "ConorHK",
         "repo": "podgetv",
-        "rev": "8955d117bdeac458f157278f986dd131e0677096",
+        "rev": "06cbc8ac6072f273db9ee417ac86576a1feecf48",
         "type": "github"
       },
       "original": {

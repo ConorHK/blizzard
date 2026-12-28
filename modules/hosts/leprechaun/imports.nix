@@ -60,6 +60,7 @@
       pinchflat
       podgetv-offline
       podgetv-picks
+      podgetv-web
       podman
       podman-egress-watchdog
       prometheus
