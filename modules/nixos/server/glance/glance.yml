@@ -1,0 +1,64 @@
+server:
+  port: 8080
+# brutalist.report-style layout: one full-width row split into equal columns,
+# each a single source rendered as a plain headline list (no thumbnails),
+# uncollapsed so every story is visible.
+pages:
+  - name: News
+    width: wide
+    columns:
+      - size: full
+        widgets:
+          - type: split-column
+            max-columns: 5
+            widgets:
+              - type: hacker-news
+                limit: 25
+                collapse-after: -1
+              - type: rss
+                title: RTÉ News
+                style: vertical-list
+                single-line-titles: false
+                limit: 25
+                collapse-after: -1
+                feeds:
+                  - url: https://www.rte.ie/feeds/rss/?index=/news/&limit=50
+              - type: lobsters
+                limit: 15
+                collapse-after: -1
+              - type: rss
+                title: Irish Independent
+                style: vertical-list
+                single-line-titles: false
+                limit: 12
+                collapse-after: -1
+                feeds:
+                  - url: https://www.independent.ie/rss
+              - type: rss
+                title: Financial Times
+                style: vertical-list
+                single-line-titles: false
+                limit: 12
+                collapse-after: -1
+                feeds:
+                  - url: https://www.ft.com/rss/home/international
+                    headers:
+                      User-Agent: Mozilla/5.0 (compatible; Glance RSS)
+              - type: rss
+                title: AP News
+                style: vertical-list
+                single-line-titles: false
+                limit: 15
+                collapse-after: -1
+                # AP discontinued official public RSS; Google News scoped to
+                # apnews.com is the reliable stand-in.
+                feeds:
+                  - url: https://news.google.com/rss/search?q=when:24h+site:apnews.com&hl=en-US&gl=US&ceid=US:en
+              - type: rss
+                title: Al Jazeera
+                style: vertical-list
+                single-line-titles: false
+                limit: 15
+                collapse-after: -1
+                feeds:
+                  - url: https://www.aljazeera.com/xml/rss/all.xml
