@@ -31,7 +31,6 @@ in
       {
         config,
         lib,
-        pkgs,
         ...
       }:
       let
@@ -211,30 +210,13 @@ in
           services.mam-watch = {
             description = "Alert when the MAM IP goes stale";
             unitConfig.OnFailure = "alert-failure@mam-watch.service";
+            path = [ config.blizzard.alerts.send ];
+            environment.MAM_DIR = mamDir;
             serviceConfig = {
               Type = "oneshot";
               StateDirectory = "mam-watch";
             };
-            script = ''
-              set -uo pipefail
-              stamp=${mamDir}/state
-              alerted=/var/lib/mam-watch/alerted
-              send=${lib.getExe config.blizzard.alerts.send}
-              now=$(${pkgs.coreutils}/bin/date +%s)
-              seen=$(${pkgs.coreutils}/bin/stat -c %Y "$stamp" 2>/dev/null || echo 0)
-              # Updater refreshes every 3h.
-              if (( now - seen < 4 * 3600 )); then
-                if [ -e "$alerted" ]; then
-                  rm "$alerted"
-                  $send "MAM IP ok" "MAM accepts the VPN IP again." 3 "+1"
-                fi
-                exit 0
-              fi
-              [ -e "$alerted" ] && exit 0
-              reason=$(${pkgs.coreutils}/bin/cat ${mamDir}/error 2>/dev/null || echo "updater not running")
-              $send "MAM IP stale" "MAM torrents may fail: $reason. See podman logs mam-updater." 4 warning
-              touch "$alerted"
-            '';
+            script = builtins.readFile ./mam-watch.sh;
           };
 
           timers.mam-watch = {
