@@ -85,6 +85,9 @@ in
         environments = {
           TZ = "Europe/Dublin";
           TUNARR_SERVER_TRUST_PROXY = "true";
+          # Run as container root, the host containers user, so tmpfiles and Tunarr agree on the owner.
+          PUID = "0";
+          PGID = "0";
         };
         # Jellyfin and Tunarr reach each other by name.
         networks = [ "jellyfin.network" ];
