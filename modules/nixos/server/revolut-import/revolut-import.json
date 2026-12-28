@@ -1,0 +1,12 @@
+{
+  "host": "10.100.0.1",
+  "port": 8097,
+  "serverURL": "http://127.0.0.1:5006",
+  "syncId": "5eeed1e8-59c2-4c7f-92cb-1079f755d84f",
+  "dataDir": "/var/lib/revolut-import",
+  "accounts": {
+    "Current": "revolut-euro"
+  },
+  "defaultAccount": "rev-credit",
+  "spendAccount": "revolut-euro"
+}

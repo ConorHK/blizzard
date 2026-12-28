@@ -2,8 +2,6 @@ _: {
   flake.modules.nixos.revolut-import =
     { config, pkgs, ... }:
     let
-      port = 8097;
-
       app = pkgs.buildNpmPackage {
         pname = "revolut-import";
         version = "0.1.0";
@@ -22,22 +20,8 @@ _: {
         meta.mainProgram = "revolut-import";
       };
 
-      settings = (pkgs.formats.json { }).generate "revolut-import.json" {
-        # Only the phone, over wg0, can reach this address.
-        host = "10.100.0.1";
-        inherit port;
-        serverURL = "http://127.0.0.1:5006";
-        syncId = "5eeed1e8-59c2-4c7f-92cb-1079f755d84f";
-        dataDir = "/var/lib/revolut-import";
-        # Revolut Product column to Actual account name.
-        accounts = {
-          Current = "revolut-euro";
-        };
-        # Credit card exports have no Product column.
-        defaultAccount = "rev-credit";
-        # Spend notifications without available credit come from the euro account.
-        spendAccount = "revolut-euro";
-      };
+      # host is the wg0 address, which only the phone can reach.
+      settings = ./revolut-import.json;
     in
     {
       age.secrets = {
