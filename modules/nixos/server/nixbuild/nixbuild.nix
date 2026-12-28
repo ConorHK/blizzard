@@ -22,13 +22,7 @@
       };
     };
     programs.ssh = {
-      extraConfig = ''
-        Host eu.nixbuild.net
-        PubkeyAcceptedKeyTypes ssh-ed25519
-        ServerAliveInterval 60
-        IPQoS throughput
-        IdentityFile /home/goose/.ssh/nixbuild
-      '';
+      extraConfig = builtins.readFile ./ssh.conf;
 
       knownHosts = {
         nixbuild = {
