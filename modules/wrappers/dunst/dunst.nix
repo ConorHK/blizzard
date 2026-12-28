@@ -42,15 +42,25 @@
     {
       imports = [ wlib.modules.default ];
 
-      options.iconDirs = lib.mkOption {
-        type = lib.types.listOf lib.types.str;
-        default = [ "/run/current-system/sw" ];
-        description = "Profiles searched for icons before the icon themes themselves.";
+      options = {
+        iconDirs = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ "/run/current-system/sw" ];
+          description = "Profiles searched for icons before the icon themes themselves.";
+        };
+        extraConfig = lib.mkOption {
+          type = lib.types.listOf lib.types.path;
+          default = [ ];
+          description = "dunstrc files appended to the main one, such as extra rules.";
+        };
       };
 
       config = {
         package = pkgs.dunst;
-        flags."-config" = pkgs.replaceVars (inputs.self.lib.themed pkgs ./dunstrc) { inherit iconPath; };
+        flags."-config" = pkgs.concatText "dunstrc" (
+          [ (pkgs.replaceVars (inputs.self.lib.themed pkgs ./dunstrc) { inherit iconPath; }) ]
+          ++ config.extraConfig
+        );
       };
     };
 
