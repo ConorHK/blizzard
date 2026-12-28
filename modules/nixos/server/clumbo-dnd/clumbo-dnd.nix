@@ -24,13 +24,11 @@
           pkgs.sqlite
           pkgs.coreutils
         ];
-        text = ''
-          db="${stateDir}/clumbo.sqlite"
-          # sqlite3 would create an empty file.
-          [ -s "$db" ] || { echo "missing $db" >&2; exit 1; }
-          sqlite3 "$db" ".backup '${dumpDir}/clumbo.sqlite.tmp'"
-          mv -f "${dumpDir}/clumbo.sqlite.tmp" "${dumpDir}/clumbo.sqlite"
-        '';
+        runtimeEnv = {
+          CLUMBO_STATE_DIR = stateDir;
+          CLUMBO_DUMP_DIR = dumpDir;
+        };
+        text = builtins.readFile ./db-dump.sh;
       };
     in
     {
