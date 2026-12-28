@@ -195,14 +195,8 @@ in
           pkgs.age
           pkgs.age-plugin-yubikey
         ];
-        text = ''
-          root=$(git rev-parse --show-toplevel)
-          DESEC_TOKEN=$(age -d -i "$root/.secrets/age-yubikey-identity.pub" \
-            "$root/modules/dns/secrets/desec-token.age")
-          export DESEC_TOKEN
-          # Dry run unless --doit is passed.
-          octodns-sync --config-file ${config} "$@"
-        '';
+        runtimeEnv.OCTODNS_CONFIG = config;
+        text = builtins.readFile ./dns-sync.sh;
       };
     };
 }

@@ -41,7 +41,10 @@
           apk = pkgs.stdenvNoCC.mkDerivation {
             pname = "revolut-share-apk";
             version = "0.2.0";
-            src = ./revolut-share;
+            src = lib.fileset.toSource {
+              root = ./revolut-share;
+              fileset = lib.fileset.difference ./revolut-share ./revolut-share/revolut-share-install.sh;
+            };
             nativeBuildInputs = [
               pkgs.jdk21_headless
               pkgs.zip
@@ -72,19 +75,11 @@
             pkgs.android-tools
             pkgs.jdk21_headless
           ];
-          text = ''
-            keystore="''${ANDROID_KEYSTORE:-$HOME/.android/debug.keystore}"
-            if [ ! -f "$keystore" ]; then
-              keytool -genkeypair -keystore "$keystore" -storepass android -alias androiddebugkey \
-                -keypass android -keyalg RSA -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-            fi
-            out=$(mktemp --suffix .apk)
-            trap 'rm -f "$out"' EXIT
-            ${buildTools}/apksigner sign --ks "$keystore" --ks-pass pass:android \
-              --out "$out" ${apk}/revolut-share-unsigned.apk
-            # -d picks the USB phone over network devices like the Shield.
-            if [ -n "''${ANDROID_SERIAL:-}" ]; then adb install -r "$out"; else adb -d install -r "$out"; fi
-          '';
+          runtimeEnv = {
+            APKSIGNER = "${buildTools}/apksigner";
+            UNSIGNED_APK = "${apk}/revolut-share-unsigned.apk";
+          };
+          text = builtins.readFile ./revolut-share/revolut-share-install.sh;
           passthru = { inherit apk; };
         };
     };
