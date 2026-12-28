@@ -30,14 +30,12 @@ in
           pkgs.sqlite
           pkgs.coreutils
         ];
-        text = ''
-          for db in ${lib.escapeShellArgs dbs}; do
-            # sqlite3 would create an empty file.
-            [ -s "${stateDir}/$db" ] || { echo "missing ${stateDir}/$db" >&2; exit 1; }
-            sqlite3 "${stateDir}/$db" ".backup '${dumpDir}/$db.tmp'"
-            mv -f "${dumpDir}/$db.tmp" "${dumpDir}/$db"
-          done
-        '';
+        runtimeEnv = {
+          HISTER_STATE_DIR = stateDir;
+          HISTER_DUMP_DIR = dumpDir;
+          HISTER_DBS = toString dbs;
+        };
+        text = builtins.readFile ./db-dump.sh;
       };
     in
     {
