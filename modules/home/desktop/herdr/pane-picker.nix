@@ -27,6 +27,6 @@
     {
       xdg.configFile = config.lib.herdr.modFiles "pane-picker" source;
 
-      programs.herdr-app.keys.global."alt-g" = "mod.open:pane-picker";
+      programs.herdr-app.keyFiles = [ ./pane-picker-keys.json ];
     };
 }

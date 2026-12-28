@@ -1,0 +1,6 @@
+{
+  "global": {
+    "ctrl-shift-g": "layout.toggle:canvas",
+    "ctrl-shift-y": "canvas.tie"
+  }
+}

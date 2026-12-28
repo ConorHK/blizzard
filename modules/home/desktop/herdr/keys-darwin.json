@@ -1,0 +1,6 @@
+{
+  "terminal": {
+    "cmd-c": "terminal.copy",
+    "cmd-v": "terminal.paste"
+  }
+}

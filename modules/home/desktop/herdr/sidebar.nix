@@ -172,11 +172,8 @@
         xdg.configFile =
           modFiles "tree" ./tree // modFiles "canvas" ./canvas // modFiles "sidebar-tabs" ./sidebar-tabs;
 
-        programs.herdr-app.keys.global = {
-          "ctrl-shift-g" = "layout.toggle:canvas";
-          # Ties the focused pane to the one before it, so both share one canvas.
-          "ctrl-shift-y" = "canvas.tie";
-        };
+        # ctrl-shift-y ties the focused pane to the one before it, so both share one canvas.
+        programs.herdr-app.keyFiles = [ ./sidebar-keys.json ];
         programs.pi.showUi.enable = true;
 
         # Herdr draws no SVG reached through a store symlink, so the icons are copied.

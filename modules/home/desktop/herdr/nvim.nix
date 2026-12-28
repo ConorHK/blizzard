@@ -31,15 +31,12 @@
         align = "end";
       };
       json = v: lib.escapeShellArg (builtins.toJSON v);
-      # keys.json on Linux matches the Super key only as super, never as cmd.
-      super = if pkgs.stdenv.hostPlatform.isDarwin then "cmd" else "super";
     in
     {
-      programs.herdr-app.keys.global = {
-        "${super}-e" = "mod.open:herdr-nvim";
-        "${super}-o" = "herdr-nvim.pick";
-        "${super}-shift-e" = "herdr-nvim.reveal";
-      };
+      # keys.json on Linux matches the Super key only as super, never as cmd.
+      programs.herdr-app.keyFiles = [
+        (if pkgs.stdenv.hostPlatform.isDarwin then ./nvim-keys-darwin.json else ./nvim-keys.json)
+      ];
 
       xdg.configFile = config.lib.herdr.modFiles "herdr-nvim" "${mods}/herdr-nvim" // {
         "herdr-app/mods/herdr-nvim/bin/herdr-nvim".source = wrapper;

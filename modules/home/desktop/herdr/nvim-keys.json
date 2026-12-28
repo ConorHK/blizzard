@@ -1,0 +1,7 @@
+{
+  "global": {
+    "super-e": "mod.open:herdr-nvim",
+    "super-o": "herdr-nvim.pick",
+    "super-shift-e": "herdr-nvim.reveal"
+  }
+}

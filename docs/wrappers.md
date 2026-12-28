@@ -107,9 +107,7 @@ call ride along at the end of `PATH`, so a host's own copy wins.
 A host adds lines after the shared file. Only interactive shells read them:
 
 ```nix
-wrappers.fish.extraConfig = ''
-  alias vim nvim
-'';
+wrappers.fish.extraConfig = builtins.readFile ./vim.fish;
 ```
 
 The kitty module adds kitty's shell integration this way, the cnvim module
