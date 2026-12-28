@@ -1,0 +1,4 @@
+{
+  "packages": ["packages/pi-mcp-adapter"],
+  "extensions": ["-builtin:mcp"]
+}

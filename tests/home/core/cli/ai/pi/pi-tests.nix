@@ -4,8 +4,7 @@
     { pkgs, system, ... }:
     let
       homes = lib.filterAttrs (
-        _: home:
-        home.pkgs.stdenv.hostPlatform.system == system && home.config.programs.pi.settings ? packages
+        _: home: home.pkgs.stdenv.hostPlatform.system == system
       ) config.flake.homeConfigurations;
 
       # Missing manifest entries load silently.
@@ -121,7 +120,6 @@
         name: home:
         let
           pi = home.config.programs.pi;
-          json = pkgs.formats.json { };
           under =
             prefix:
             lib.filter (file: file.enable && lib.hasPrefix prefix file.target) (
@@ -136,35 +134,34 @@
             }) (under ".agents/skills/")
           );
           # Activation writes these, not home.file.
-          written = {
-            "settings.json" = pi.settings;
-          }
-          // lib.optionalAttrs (pi.claudeBridge.enable or false) {
-            "claude-bridge.json" = pi.claudeBridge.settings;
-          };
+          written = pi.writableFiles;
           agentDir = pkgs.linkFarm "pi-agent-${name}" (
             map (file: {
               name = lib.removePrefix ".pi/agent/" file.target;
               path = file.source;
             }) agentFiles
-            ++ lib.mapAttrsToList (file: value: {
-              name = file;
-              path = json.generate file value;
-            }) written
+            ++ lib.mapAttrsToList (name: path: { inherit name path; }) written
           );
         in
-        pkgs.runCommand "pi-extensions-${name}" { nativeBuildInputs = [ pkgs.nodejs-slim ]; } ''
-          export HOME=$TMPDIR/home PI_CODING_AGENT_DIR=$TMPDIR/agent
-          export PI_OFFLINE=1 PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0
-          mkdir -p $HOME/.agents
-          cp -rL ${sharedSkills} $HOME/.agents/skills
-          cp -rL ${agentDir} $PI_CODING_AGENT_DIR
-          chmod -R u+w $PI_CODING_AGENT_DIR
+        pkgs.runCommand "pi-extensions-${name}"
+          {
+            nativeBuildInputs = [
+              pkgs.nodejs-slim
+              pkgs.jq
+            ];
+          }
+          ''
+            export HOME=$TMPDIR/home PI_CODING_AGENT_DIR=$TMPDIR/agent
+            export PI_OFFLINE=1 PI_SKIP_VERSION_CHECK=1 PI_TELEMETRY=0
+            mkdir -p $HOME/.agents
+            cp -rL ${sharedSkills} $HOME/.agents/skills
+            cp -rL ${agentDir} $PI_CODING_AGENT_DIR
+            chmod -R u+w $PI_CODING_AGENT_DIR
 
-          SKILLS=${lib.escapeShellArg (lib.concatStringsSep " " (lib.attrNames home.config.programs.ai.skills))} \
-            node ${driver} ${lib.getExe pi.package} ${lib.escapeShellArgs pi.settings.packages}
-          touch $out
-        '';
+            SKILLS=${lib.escapeShellArg (lib.concatStringsSep " " (lib.attrNames home.config.programs.ai.skills))} \
+              node ${driver} ${lib.getExe pi.package} $(jq -r --arg dir "$PI_CODING_AGENT_DIR" '.packages[] | if startswith("/") then . else "\($dir)/\(.)" end' "$PI_CODING_AGENT_DIR/settings.json")
+            touch $out
+          '';
     in
     {
       checks = lib.mapAttrs' (

@@ -24,6 +24,9 @@ in
     in
     {
       # Package entry: loads manifest extensions.
-      programs.pi.settings.packages = [ "${pi-web-access}" ];
+      programs.pi = {
+        packages = { inherit pi-web-access; };
+        settingsFragments = [ ./settings.json ];
+      };
     };
 }

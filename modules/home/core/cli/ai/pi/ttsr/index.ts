@@ -73,7 +73,9 @@ export default function (pi: ExtensionAPI) {
 		const file = path.join(getAgentDir(), "ttsr.json");
 		if (!existsSync(file)) return { ...DEFAULT_SETTINGS };
 		try {
-			return { ...DEFAULT_SETTINGS, ...(JSON.parse(readFileSync(file, "utf8")) as Partial<TtsrSettings>) };
+			const read = { ...DEFAULT_SETTINGS, ...(JSON.parse(readFileSync(file, "utf8")) as Partial<TtsrSettings>) };
+			if (read.rulesSource?.startsWith("~/")) read.rulesSource = path.join(os.homedir(), read.rulesSource.slice(2));
+			return read;
 		} catch (error) {
 			log.warn(`ttsr.json is invalid: ${error instanceof Error ? error.message : String(error)}`);
 			return { ...DEFAULT_SETTINGS };

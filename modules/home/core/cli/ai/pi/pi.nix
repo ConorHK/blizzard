@@ -8,17 +8,24 @@ topLevel: {
     }:
     let
       cfg = config.programs.pi;
-      settingsFormat = pkgs.formats.json { };
+      inherit (topLevel.config.flake.lib) mergeJson;
+      agentDir = "${config.home.homeDirectory}/.pi/agent";
       piPackage =
         if cfg.env == { } then
           cfg.package
         else
-          pkgs.writeShellScriptBin "pi" ''
-            ${lib.concatStringsSep "\n" (
-              lib.mapAttrsToList (n: v: "export ${n}=${lib.escapeShellArg v}") cfg.env
-            )}
-            exec ${lib.getExe cfg.package} "$@"
-          '';
+          pkgs.symlinkJoin {
+            name = "${cfg.package.name}-env";
+            paths = [ cfg.package ];
+            nativeBuildInputs = [ pkgs.makeWrapper ];
+            postBuild = ''
+              wrapProgram $out/bin/pi ${
+                lib.concatStringsSep " " (
+                  lib.mapAttrsToList (name: value: "--set ${name} ${lib.escapeShellArg value}") cfg.env
+                )
+              }
+            '';
+          };
       jailScript = topLevel.config.flake.lib.mkPiJail pkgs {
         package = piPackage;
         inherit (cfg.jail)
@@ -30,10 +37,16 @@ topLevel: {
           extraBwrapArgs
           ;
       };
-      settingsFile = settingsFormat.generate "pi-settings.json" cfg.settings;
-      modelsFile = settingsFormat.generate "pi-models.json" cfg.models;
+      modelsFile = mergeJson pkgs "pi-models.json" { fragments = cfg.modelsFragments; };
       # attrValues sorts by name, so order is stable.
       rulesFile = pkgs.concatText "pi-agents.md" (lib.attrValues cfg.rules);
+      fragments =
+        description:
+        lib.mkOption {
+          type = lib.types.listOf lib.types.path;
+          default = [ ];
+          description = "JSON files merged in order into ${description}: objects merge, lists join, a later scalar wins and a null removes a key.";
+        };
     in
     {
       options.programs.pi = {
@@ -45,17 +58,19 @@ topLevel: {
         env = lib.mkOption {
           type = lib.types.attrsOf lib.types.str;
           default = { };
-          description = "Environment variables exported before pi runs.";
+          description = "Environment variables pi runs with, set by a wrapper around it.";
         };
-        settings = lib.mkOption {
-          inherit (settingsFormat) type;
+        settingsFragments = fragments "~/.pi/agent/settings.json, where a relative package path starts from ~/.pi/agent";
+        modelsFragments = fragments "~/.pi/agent/models.json (custom providers)";
+        writableFiles = lib.mkOption {
+          type = lib.types.attrsOf lib.types.path;
           default = { };
-          description = "Contents of ~/.pi/agent/settings.json.";
+          description = "Files copied, not linked, to ~/.pi/agent/<name> at each switch, for files pi or an extension rewrites.";
         };
-        models = lib.mkOption {
-          inherit (settingsFormat) type;
+        packages = lib.mkOption {
+          type = lib.types.attrsOf lib.types.path;
           default = { };
-          description = "Contents of ~/.pi/agent/models.json (custom providers).";
+          description = "pi packages linked to ~/.pi/agent/packages/<name>, for a settings fragment to load as packages/<name>.";
         };
         extensions = lib.mkOption {
           type = lib.types.attrsOf lib.types.path;
@@ -118,12 +133,13 @@ topLevel: {
 
       config = {
         programs.pi = {
-          settings = {
-            enableInstallTelemetry = lib.mkDefault false;
-            theme = lib.mkDefault "blizzard";
-            tuiMode = lib.mkDefault "regular";
+          settingsFragments = lib.mkBefore [ ./settings.json ];
+          writableFiles."settings.json" = mergeJson pkgs "pi-settings.json" {
+            fragments = cfg.settingsFragments;
           };
           themes.blizzard = topLevel.config.flake.lib.themed pkgs ./themes/blizzard.json;
+          # A session cannot swap the packages the next one loads.
+          jail.readOnly = lib.mkIf (cfg.packages != { }) [ "${agentDir}/packages" ];
         };
         home = {
           packages = [
@@ -139,26 +155,31 @@ topLevel: {
               name: src: lib.nameValuePair ".pi/agent/extensions/${name}" { source = src; }
             ) cfg.extensionDirs
             // lib.mapAttrs' (
+              name: src: lib.nameValuePair ".pi/agent/packages/${name}" { source = src; }
+            ) cfg.packages
+            // lib.mapAttrs' (
               name: src: lib.nameValuePair ".pi/agent/themes/${name}.json" { source = src; }
             ) cfg.themes
-            // lib.optionalAttrs (cfg.models != { }) {
+            // lib.optionalAttrs (cfg.modelsFragments != [ ]) {
               ".pi/agent/models.json".source = modelsFile;
             };
-          # Writable copies: pi rewrites settings.json.
-          activation.piSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-            run install -Dm644 ${settingsFile} ${config.home.homeDirectory}/.pi/agent/settings.json
-            ${
-              if cfg.rules != { } then
-                "run install -Dm644 ${rulesFile} ${config.home.homeDirectory}/.pi/agent/AGENTS.md"
-              else
-                # No stale AGENTS.md when rules empty.
-                "run rm -f ${config.home.homeDirectory}/.pi/agent/AGENTS.md"
-            }
-          '';
+          activation.piSettings = lib.hm.dag.entryAfter [ "writeBoundary" ] (
+            lib.concatLines (
+              lib.mapAttrsToList (name: src: "run install -Dm644 ${src} ${agentDir}/${name}") cfg.writableFiles
+              ++ [
+                (
+                  if cfg.rules != { } then
+                    "run install -Dm644 ${rulesFile} ${agentDir}/AGENTS.md"
+                  else
+                    # No stale AGENTS.md when rules empty.
+                    "run rm -f ${agentDir}/AGENTS.md"
+                )
+              ]
+            )
+          );
         };
       };
     };
-
   flake.modules.nixos.pi =
     { config, ... }:
     {

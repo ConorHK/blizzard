@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set -euo pipefail
 # Allowlist jail: OS read-only, home hidden; the workspace and ~/.pi/agent stay writable.
 # PI_JAIL_ALLOW, PI_JAIL_READ_ONLY and PI_JAIL_BWRAP_ARGS hold one entry per line.
 # PI_JAIL_NETWORK, PI_JAIL_HOST_LOOPBACK and PI_JAIL_NEW_SESSION are on when set to 1.

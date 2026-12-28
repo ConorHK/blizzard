@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+set -euo pipefail
 # Usage: pi-merge-mcp-adapter <config.json>, whose servers and settings win by name.
 
 target="$HOME/.pi/agent/mcp-adapter.json"

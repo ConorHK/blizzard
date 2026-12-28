@@ -5,7 +5,7 @@ topLevel: {
       packages.pi-ttsr = pkgs.stdenvNoCC.mkDerivation {
         pname = "pi-ttsr";
         version = "0.1.0";
-        src = ./ttsr;
+        src = ../ttsr;
         picomatch = topLevel.config.flake.lib.mkPiExtension pkgs "picomatch" { };
         dontConfigure = true;
         dontBuild = true;
@@ -30,7 +30,6 @@ topLevel: {
     }:
     let
       cfg = config.programs.pi.ttsr;
-      settingsFormat = pkgs.formats.json { };
       ruleFiles =
         dir:
         lib.mapAttrs' (file: _: lib.nameValuePair (lib.removeSuffix ".md" file) (dir + "/${file}")) (
@@ -39,8 +38,6 @@ topLevel: {
       rules =
         lib.foldl' (acc: dir: acc // ruleFiles dir) { } (lib.filter builtins.pathExists cfg.ruleDirs)
         // cfg.rules;
-      settings =
-        cfg.settings // lib.optionalAttrs (cfg.rulesSource != null) { inherit (cfg) rulesSource; };
     in
     {
       options.programs.pi.ttsr = {
@@ -49,10 +46,10 @@ topLevel: {
           default = true;
           description = "Install the TTSR extension with /omfg.";
         };
-        settings = lib.mkOption {
-          inherit (settingsFormat) type;
-          default = { };
-          description = "Contents of ~/.pi/agent/ttsr.json.";
+        settingsFragments = lib.mkOption {
+          type = lib.types.listOf lib.types.path;
+          default = [ ];
+          description = "JSON files merged into ~/.pi/agent/ttsr.json. rulesSource, the checkout directory where /omfg saves global rules, may start with ~/.";
         };
         ruleDirs = lib.mkOption {
           type = lib.types.listOf lib.types.path;
@@ -64,11 +61,6 @@ topLevel: {
           default = { };
           description = "Global rule files by name. Wins over ruleDirs.";
         };
-        rulesSource = lib.mkOption {
-          type = lib.types.nullOr lib.types.str;
-          default = null;
-          description = "Checkout directory where /omfg saves global rules.";
-        };
       };
 
       config = lib.mkIf cfg.enable {
@@ -76,16 +68,18 @@ topLevel: {
           extensionDirs.ttsr = topLevel.inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pi-ttsr;
           ttsr = {
             # Consumers' dirs land after this one.
-            ruleDirs = lib.mkBefore [ ./ttsr-rules ];
-            rulesSource = lib.mkDefault "${config.home.homeDirectory}/repositories/blizzard/modules/home/core/cli/ai/pi/ttsr-rules";
+            ruleDirs = lib.mkBefore [ ../ttsr-rules ];
+            settingsFragments = lib.mkBefore [ ./ttsr.json ];
           };
         };
         home.file =
           lib.mapAttrs' (
             name: source: lib.nameValuePair ".pi/agent/rules/${name}.md" { inherit source; }
           ) rules
-          // lib.optionalAttrs (settings != { }) {
-            ".pi/agent/ttsr.json".source = settingsFormat.generate "pi-ttsr.json" settings;
+          // {
+            ".pi/agent/ttsr.json".source = topLevel.config.flake.lib.mergeJson pkgs "pi-ttsr.json" {
+              fragments = cfg.settingsFragments;
+            };
           };
       };
     };

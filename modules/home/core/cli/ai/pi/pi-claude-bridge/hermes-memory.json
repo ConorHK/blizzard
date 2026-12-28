@@ -1,0 +1,4 @@
+{
+  "childExtensionPaths": ["~/.pi/agent/packages/pi-claude-bridge"],
+  "reviewTransport": "subprocess"
+}

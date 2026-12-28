@@ -16,7 +16,6 @@ topLevel: {
     }:
     let
       cfg = config.programs.pi.advisor;
-      settingsFormat = pkgs.formats.json { };
     in
     {
       options.programs.pi.advisor = {
@@ -25,10 +24,10 @@ topLevel: {
           default = false;
           description = "Install the advisor, a reviewer model watching each turn.";
         };
-        settings = lib.mkOption {
-          inherit (settingsFormat) type;
-          default = { };
-          description = "Contents of ~/.pi/agent/advisor.json.";
+        settingsFragments = lib.mkOption {
+          type = lib.types.listOf lib.types.path;
+          default = [ ];
+          description = "JSON files merged into ~/.pi/agent/advisor.json.";
         };
         watchdog = lib.mkOption {
           type = lib.types.nullOr lib.types.path;
@@ -41,8 +40,10 @@ topLevel: {
         programs.pi.extensionDirs.advisor =
           topLevel.inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.pi-advisor;
         home.file =
-          lib.optionalAttrs (cfg.settings != { }) {
-            ".pi/agent/advisor.json".source = settingsFormat.generate "pi-advisor.json" cfg.settings;
+          lib.optionalAttrs (cfg.settingsFragments != [ ]) {
+            ".pi/agent/advisor.json".source = topLevel.config.flake.lib.mergeJson pkgs "pi-advisor.json" {
+              fragments = cfg.settingsFragments;
+            };
           }
           // lib.optionalAttrs (cfg.watchdog != null) {
             ".pi/agent/WATCHDOG.md".source = cfg.watchdog;
