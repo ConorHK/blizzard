@@ -1,7 +1,4 @@
-{ config, inputs, ... }:
-let
-  c = config.flake.lib.base16Scheme;
-in
+{ inputs, ... }:
 {
   flake.modules.homeManager.herdr =
     {
@@ -13,40 +10,6 @@ in
     let
       inherit (inputs.self.packages.${pkgs.stdenv.hostPlatform.system}) creeper-otf creeper-ttf;
       home = "${config.xdg.configHome}/herdr-app";
-
-      theme = {
-        background = c.base00;
-        foreground = c.base05;
-        selection = c.base02;
-        cursor = c.base05;
-        ansi = map (n: c."base0${n}") [
-          "0"
-          "8"
-          "B"
-          "A"
-          "D"
-          "E"
-          "C"
-          "5"
-          "3"
-          "8"
-          "B"
-          "A"
-          "D"
-          "E"
-          "C"
-          "7"
-        ];
-        colors = {
-          accent = c.base09;
-          accent_foreground = c.base00;
-          ring = c.base09;
-          working = c.base09;
-          blocked = c.base08;
-          done = c.base0B;
-          idle = c.base03;
-        };
-      };
 
       look = {
         theme = "alduin";
@@ -84,7 +47,7 @@ in
       };
 
       xdg.configFile = {
-        "herdr-app/themes/alduin.json".text = builtins.toJSON theme;
+        "herdr-app/themes/alduin.json".source = inputs.self.lib.themed pkgs ./alduin.json;
       }
       // lib.listToAttrs (
         map fontFile [

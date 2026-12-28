@@ -1,0 +1,2 @@
+# New terminals get fish, not the login shell.
+shell = ["fish"]

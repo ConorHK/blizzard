@@ -1,0 +1,33 @@
+{
+  "background": "#{{base00-hex}}",
+  "foreground": "#{{base05-hex}}",
+  "selection": "#{{base02-hex}}",
+  "cursor": "#{{base05-hex}}",
+  "ansi": [
+    "#{{base00-hex}}",
+    "#{{base08-hex}}",
+    "#{{base0B-hex}}",
+    "#{{base0A-hex}}",
+    "#{{base0D-hex}}",
+    "#{{base0E-hex}}",
+    "#{{base0C-hex}}",
+    "#{{base05-hex}}",
+    "#{{base03-hex}}",
+    "#{{base08-hex}}",
+    "#{{base0B-hex}}",
+    "#{{base0A-hex}}",
+    "#{{base0D-hex}}",
+    "#{{base0E-hex}}",
+    "#{{base0C-hex}}",
+    "#{{base07-hex}}"
+  ],
+  "colors": {
+    "accent": "#{{base09-hex}}",
+    "accent_foreground": "#{{base00-hex}}",
+    "ring": "#{{base09-hex}}",
+    "working": "#{{base09-hex}}",
+    "blocked": "#{{base08-hex}}",
+    "done": "#{{base0B-hex}}",
+    "idle": "#{{base03-hex}}"
+  }
+}
