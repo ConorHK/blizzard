@@ -16,10 +16,7 @@ in
       export = pkgs.writeShellApplication {
         name = "paperless-export";
         runtimeInputs = [ pkgs.podman ];
-        text = ''
-          podman exec paperless document_exporter /usr/src/paperless/export \
-            --delete --no-thumbnail --no-progress-bar
-        '';
+        text = builtins.readFile ./export.sh;
       };
     in
     {
