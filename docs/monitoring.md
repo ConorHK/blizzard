@@ -84,7 +84,7 @@ rebooting host has a check that no window silences. See [deploy.md](deploy.md).
   every 5 minutes and pages after 3 straight failures.
 - A unit that wires `unitConfig.OnFailure = "alert-failure@%n"` pages
   the moment it fails. On servers,
-  [`failed-units`](../modules/nixos/server/failed-units.nix) checks hourly
+  [`failed-units`](../modules/nixos/server/failed-units/failed-units.nix) checks hourly
   for failed units without that hook and pages once per unit until it
   recovers.
 
