@@ -10,60 +10,17 @@ _: {
       inherit (config.blizzard.storage) data;
       dumpDir = "${data}/arr-dumps";
 
-      # Paths relative to each app's config dir.
-      apps = {
-        sonarr = {
-          db = "sonarr.db";
-          config = "config.xml";
-        };
-        radarr = {
-          db = "radarr.db";
-          config = "config.xml";
-        };
-        lidarr = {
-          db = "lidarr.db";
-          config = "config.xml";
-        };
-        prowlarr = {
-          db = "prowlarr.db";
-          config = "config.xml";
-        };
-        bazarr = {
-          db = "db/bazarr.db";
-          config = "config/config.yaml";
-        };
-        autobrr = {
-          db = "autobrr.db";
-          config = "config.toml";
-        };
-        qui = {
-          db = "qui.db";
-          config = "config.toml";
-        };
-      };
-
       dump = pkgs.writeShellApplication {
         name = "arr-db-dump";
         runtimeInputs = [
           pkgs.sqlite
           pkgs.coreutils
         ];
-        text = ''
-          dump() {
-            local app=$1 db=$2 conf=$3
-            local out=${dumpDir}/$app
-            mkdir -p "$out"
-            # Online backup API: consistent while the app writes.
-            sqlite3 "${data}/$app/$db" ".backup '$out/db.sqlite.tmp'"
-            mv -f "$out/db.sqlite.tmp" "$out/db.sqlite"
-            cp -f "${data}/$app/$conf" "$out/"
-          }
-        ''
-        + lib.concatStrings (
-          lib.mapAttrsToList (app: f: ''
-            dump ${app} ${f.db} ${f.config}
-          '') apps
-        );
+        runtimeEnv = {
+          ARR_DATA = data;
+          ARR_DUMP_DIR = dumpDir;
+        };
+        text = builtins.readFile ./db-dump.sh;
       };
     in
     {

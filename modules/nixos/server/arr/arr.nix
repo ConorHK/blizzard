@@ -81,55 +81,10 @@ in
         tz = "Europe/Dublin";
 
         # Guide profiles; default CF groups sync with them.
-        recyclarrConfig = pkgs.writeText "recyclarr.yml" ''
-          sonarr:
-            sonarr:
-              base_url: http://sonarr:8989
-              api_key: !env_var SONARR__AUTH__APIKEY
-              quality_definition:
-                type: series
-              media_naming:
-                episodes:
-                  rename: true
-                  standard: default
-                  daily: default
-                  anime: default
-              quality_profiles:
-                - trash_id: 72dae194fc92bf828f32cde7744e51a1 # WEB-1080p
-                  reset_unmatched_scores:
-                    enabled: true
-                - trash_id: c4cadd6b35b95f62c3d47a408e53e2f7 # WEB-2160p (Combined)
-                  reset_unmatched_scores:
-                    enabled: true
-
-          radarr:
-            radarr:
-              base_url: http://radarr:7878
-              api_key: !env_var RADARR__AUTH__APIKEY
-              quality_definition:
-                type: movie
-              media_naming:
-                movie:
-                  rename: true
-                  standard: standard
-              quality_profiles:
-                - trash_id: d1d67249d3890e49bc12e275d989a7e9 # HD Bluray + WEB
-                  reset_unmatched_scores:
-                    enabled: true
-                - trash_id: 64fb5f9858489bdac2af690e27c8f42f # UHD Bluray + WEB
-                  reset_unmatched_scores:
-                    enabled: true
-                - trash_id: d1d310673359205736b4b84acd5ea8c8 # Remux 2160p (Combined)
-                  reset_unmatched_scores:
-                    enabled: true
-        '';
+        recyclarrConfig = ./recyclarr.yml;
 
         # The server logs JSON when stdout is not a terminal.
-        recyclarrSettings = pkgs.writeText "settings.yml" ''
-          server:
-            logging:
-              format: text
-        '';
+        recyclarrSettings = ./recyclarr-settings.yml;
 
         lan = config.networking.ipv4.address;
 
