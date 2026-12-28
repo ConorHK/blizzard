@@ -171,6 +171,9 @@
           ];
         };
 
+        # Grant cap_sys_nice alongside cap_sys_admin so VAAPI EGL keeps high GPU priority under load.
+        security.wrappers.sunshine.capabilities = lib.mkForce "cap_sys_admin,cap_sys_nice+p";
+
         environment.systemPackages = [
           streamMode
           sunshineBigPicture
