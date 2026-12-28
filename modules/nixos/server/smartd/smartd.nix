@@ -2,6 +2,7 @@ _: {
   flake.modules.nixos.smartd =
     {
       config,
+      lib,
       pkgs,
       ...
     }:
@@ -9,17 +10,18 @@ _: {
       # smartd has no native ntfy channel, only mail/wall/x11. Its `-M exec` hook
       # runs an arbitrary script on a detected problem, with SMARTD_* in the env.
       # Reuses the root-owned restic ntfy topic (this host already alerts there).
-      notify = pkgs.writeShellScript "smartd-ntfy" ''
-        set -euo pipefail
-        . ${config.age.secrets.restic-ntfy-topic.path}
-        ${pkgs.curl}/bin/curl -fsS https://ntfy.sh \
-          -H "Content-Type: application/json" \
-          -d "$(${pkgs.jq}/bin/jq -n \
-            --arg topic "$NTFY_TOPIC" \
-            --arg msg "$SMARTD_MESSAGE" \
-            --arg dev "''${SMARTD_DEVICESTRING:-unknown}" \
-            '{topic: $topic, title: "SMART warning on ${config.networking.hostName} (\($dev))", message: $msg, priority: 5, tags: ["rotating_light"]}')"
-      '';
+      notify = pkgs.writeShellApplication {
+        name = "smartd-ntfy";
+        runtimeInputs = [
+          pkgs.curl
+          pkgs.jq
+        ];
+        runtimeEnv = {
+          NTFY_TOPIC_FILE = config.age.secrets.restic-ntfy-topic.path;
+          HOST_NAME = config.networking.hostName;
+        };
+        text = builtins.readFile ./notify.sh;
+      };
     in
     {
       environment.systemPackages = [ pkgs.smartmontools ];
@@ -39,7 +41,7 @@ _: {
         # -s: short self-test daily @02, long self-test Sundays @03 (background,
         # low-impact, ahead of the 03:00 backup).
         # -M exec: fire the ntfy hook instead of mail on any detected problem.
-        defaults.monitored = "-a -o on -s (S/../.././02|L/../../7/03) -m <nomailer> -M exec ${notify}";
+        defaults.monitored = "-a -o on -s (S/../.././02|L/../../7/03) -m <nomailer> -M exec ${lib.getExe notify}";
       };
     };
 }
