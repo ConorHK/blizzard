@@ -12,8 +12,7 @@ modules/packages/ws-thumbs/                  workspace capture for hover thumbna
 ## Hosts
 
 `wrappers.eww.output` pins the bar to one screen; unset, it opens on every
-screen. `wrappers.eww.extraModules` adds host modules below the volume,
-such as `battery` on dullahan.
+screen. The battery module shows only on a host with a battery.
 
 ## Workspace strip
 

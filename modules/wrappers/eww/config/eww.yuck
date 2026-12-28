@@ -1,5 +1,3 @@
-(include "./host.yuck")
-
 (defvar thumbs "{}")
 
 (deflisten workspaces :initial "[]" "sidebar-workspaces")
@@ -9,6 +7,8 @@
 (defpoll bluetooth :interval "5s" :initial '{"text": "", "tooltip": "", "class": ""}' "sidebar-bluetooth")
 (defpoll network :interval "3s" :initial '{"text": "", "tooltip": "", "class": ""}' "sidebar-network")
 (defpoll battery :interval "30s" :initial '{"text": "", "tooltip": "", "class": ""}' "sidebar-battery")
+; Solaar takes several seconds per query, hence the slow interval.
+(defpoll mouse-battery :interval "300s" :initial '{"text": "", "tooltip": "", "class": ""}' "sidebar-mouse-battery")
 (defpoll failed :interval "10s" :initial '{"text": "", "tooltip": "", "class": ""}' "sidebar-failed")
 (defpoll backups :interval "60s" :initial '{"text": "", "tooltip": "", "class": ""}' "sidebar-run backups")
 (defpoll flake :interval "300s" :initial '{"text": "", "tooltip": "", "class": ""}' "sidebar-run flake")
@@ -33,7 +33,8 @@
         :onclick "wpctl set-mute @DEFAULT_AUDIO_SINK@ toggle"
         :onrightclick "sidebar-run mixer"
         :onscroll "sidebar-run volume {}")
-      (host-modules)
+      (module :name "battery" :data battery)
+      (module :name "mouse-battery" :data mouse-battery)
       (module :name "bluetooth" :data bluetooth :onclick "sidebar-run bluetooth")
       (module :name "network" :data network :onclick "sidebar-run network")
       (label :class "separator" :text "﹏﹏﹏")

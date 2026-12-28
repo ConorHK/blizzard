@@ -24,7 +24,6 @@
       blizzard.hyprland.lua.logitech = lib.mkIf hyprland (builtins.readFile ./hyprland.lua);
 
       wrappers = {
-        eww.extraModules = [ "mouse-battery" ];
         dunst.extraConfig = [ ./dunst-haptic.conf ];
       };
 

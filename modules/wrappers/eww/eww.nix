@@ -2,7 +2,6 @@ topLevel@{ inputs, ... }:
 {
   flake.wrappers.eww =
     {
-      config,
       lib,
       pkgs,
       wlib,
@@ -77,6 +76,10 @@ topLevel@{ inputs, ... }:
         ])
         (script "sidebar-privacy" [ pkgs.pipewire ])
         (script "sidebar-battery" [ ])
+        (script "sidebar-mouse-battery" [
+          pkgs.gnugrep
+          pkgs.solaar
+        ])
         (script "sidebar-run" [
           alacritty
           pkgs.blueman
@@ -91,35 +94,10 @@ topLevel@{ inputs, ... }:
         ])
       ];
 
-      hostModules = {
-        battery = ''(module :name "battery" :data battery)'';
-        mouse-battery = ''(module :name "mouse-battery" :data mouse-battery)'';
-      };
-
-      # Solaar takes several seconds per query, hence the slow interval.
-      hostPolls.mouse-battery = ''
-        (defpoll mouse-battery :interval "300s" :initial '{"text": "", "tooltip": "", "class": ""}' "sidebar-mouse-battery")
-      '';
-
-      hostScripts.mouse-battery = script "sidebar-mouse-battery" [
-        pkgs.gnugrep
-        pkgs.solaar
-      ];
-
-      enabledModules = attrs: lib.attrVals (lib.filter (m: attrs ? ${m}) config.extraModules) attrs;
-
-      hostYuck = pkgs.writeText "host.yuck" ''
-        ${lib.concatStrings (enabledModules hostPolls)}
-        (defwidget host-modules []
-          (box :orientation "v" :space-evenly false :spacing 5
-            ${lib.concatMapStrings (m: hostModules.${m}) config.extraModules}))
-      '';
-
       configDir = pkgs.runCommand "eww-config" { nativeBuildInputs = [ pkgs.imagemagick ]; } ''
         mkdir $out
         cp ${./config/eww.yuck} $out/eww.yuck
         cp ${inputs.self.lib.themed pkgs ./config/eww.css} $out/eww.css
-        cp ${hostYuck} $out/host.yuck
         # The thumbnail before the first capture.
         magick -size 1x1 xc:none $out/blank.png
       '';
@@ -128,11 +106,6 @@ topLevel@{ inputs, ... }:
       imports = [ wlib.modules.default ];
 
       options = {
-        extraModules = lib.mkOption {
-          type = with lib.types; listOf (enum (lib.attrNames hostModules));
-          default = [ ];
-          description = "Sidebar modules placed below volume.";
-        };
         output = lib.mkOption {
           type = with lib.types; nullOr str;
           default = null;
@@ -144,7 +117,7 @@ topLevel@{ inputs, ... }:
       config = {
         package = pkgs.eww;
         flags."--config" = "${configDir}";
-        runtimePkgs = scripts ++ enabledModules hostScripts ++ [ pkgs.wireplumber ];
+        runtimePkgs = scripts ++ [ pkgs.wireplumber ];
       };
     };
 
