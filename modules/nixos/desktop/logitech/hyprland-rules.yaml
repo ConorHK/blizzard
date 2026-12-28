@@ -1,0 +1,5 @@
+- MouseGesture: Mouse Up
+- Execute: [hyprctl, dispatch, 'hl.dsp.focus({ workspace = "e-1" })']
+---
+- MouseGesture: Mouse Down
+- Execute: [hyprctl, dispatch, 'hl.dsp.focus({ workspace = "e+1" })']
