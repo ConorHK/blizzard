@@ -1,7 +1,7 @@
 # Herdr agent glue
 
 Claude Code and pi get the same Herdr features. Each feature is one hook in
-`programs.ai.hooks`, which both harnesses run; see [ai.md](ai.md). The hook
+`programs.ai.hookFragments`, which both harnesses run; see [ai.md](ai.md). The hook
 reads the event and calls a command from the herdr home module.
 
 ```
@@ -18,7 +18,8 @@ pi's ai-hooks adapter --+
 | `ai-tab-name` | UserPromptSubmit | Runs `herdr-tab-name <session> <prompt>`: names a default-named tab after the first prompt, once per session |
 | `ai-canvas-clear` | SessionEnd | Runs `herdr-show --clear`: empties the canvas sidebar |
 
-The hooks live in [`hooks/`](../modules/home/core/cli/ai/hooks/), the
+The hooks live in [`hooks/`](../modules/home/core/cli/ai/hooks/), listed in
+[`herdr.json`](../modules/home/core/cli/ai/hooks/herdr.json), the
 commands in [`agent-hooks/`](../modules/home/desktop/herdr/agent-hooks/) and
 [`herdr-show/`](../modules/home/desktop/herdr/herdr-show/). A hook does
 nothing outside a Herdr terminal (`HC_TERMINAL_ID` unset) or on a host

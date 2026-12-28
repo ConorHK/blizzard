@@ -8,11 +8,46 @@ A downstream flake sets the same options and gets the same features.
 
 | Piece | Source | Role |
 |---|---|---|
-| Shared setup | [`shared.nix`](../modules/home/core/cli/ai/shared.nix), [`hooks.nix`](../modules/home/core/cli/ai/hooks.nix), [`skills.nix`](../modules/home/core/cli/ai/skills.nix), [`ai.nix`](../modules/home/core/cli/ai/ai.nix) | `programs.ai`: rules, env, MCP servers, hooks and skills for every harness; this repo's own rules and defaults |
+| Shared setup | [`shared/`](../modules/home/core/cli/ai/shared/), [`hooks/`](../modules/home/core/cli/ai/hooks/), [`skills.nix`](../modules/home/core/cli/ai/skills.nix), [`ai.nix`](../modules/home/core/cli/ai/ai.nix) | `programs.ai`: rules, env, MCP servers, hooks and skills for every harness; this repo's own rules and defaults |
 | pi | [`pi/`](../modules/home/core/cli/ai/pi/) | `programs.pi`: settings, extensions, rules, the jail. See [pi-extensions.md](pi-extensions.md) |
 | Claude Code | [`claude/`](../modules/home/core/cli/ai/claude/) | `programs.claude`: settings, rules, commands, MCP servers |
+| Merge | [`mergeJson/`](../modules/lib/mergeJson/) | `flake.lib.mergeJson`: joins JSON fragments into one file |
 
 pi is always on. Claude Code is on where `programs.claude.enable` is set.
+
+## Native files, merged at build time
+
+Nix only wires the files into place. Every setting, hook, MCP server and
+rule is a file in its own format beside the module that adds it, and calls
+programs by name. A module that adds to a file many modules share, such as
+`~/.claude/settings.json`, puts its piece in a JSON fragment and adds the
+path to a `...Fragments` option:
+
+```nix
+programs.claude.settingsFragments = [ ./settings.json ];
+```
+
+`flake.lib.mergeJson` joins the fragments in order with
+[`merge.jq`](../modules/lib/mergeJson/merge.jq):
+
+- Objects merge key by key.
+- Lists join. A hook list or `permissions.allow` set in three fragments
+  holds all three, so a feature adds its own hooks and never rewrites the file.
+- A later scalar wins. A module's own defaults go first with `lib.mkBefore`,
+  so any other fragment overrides them.
+- A null removes a key an earlier fragment set.
+
+Where one harness needs another shape, a `.jq` file beside the module turns
+the merged shared file into it, so each piece is still written once.
+
+The programs a hook or a setting calls are on the home's `PATH`
+(`home.packages`), not written as store paths. Paths a harness must read sit
+at a fixed place in home, written with `~/`, which each harness expands:
+pi packages at `~/.pi/agent/packages/<name>`, the sudo-ssh plugin at
+`~/.claude/sudo-ssh`. A value that only exists at build time, such as a
+secret's path, reaches a file as an environment variable: zai's
+`models.json` reads its key with `!cat "$ZAI_API_KEY_FILE"`, which the `pi`
+wrapper sets.
 
 ## Shared setup
 
@@ -23,33 +58,40 @@ harness module renders it in its own format:
 |---|---|---|
 | `rules` | Joined into `~/.pi/agent/AGENTS.md` | One file each in `~/.claude/rules` |
 | `skills` | `~/.pi/agent/skills` | `~/.claude/skills` |
-| `env` | Exported by the `pi` wrapper | `env` in `settings.json` |
-| `mcpServers` | Merged into `~/.pi/agent/mcp-adapter.json` | Merged into `~/.claude.json` |
-| `hooks` | Run by the `ai-hooks` extension | `hooks` in `settings.json` |
+| `env` | Set by a wrapper around `pi` | `env` in `settings.json` |
+| `mcpServerFragments` | Merged into `~/.pi/agent/mcp-adapter.json` | Merged into `~/.claude.json` |
+| `hookFragments` | Run by the `ai-hooks` extension | `hooks` in `settings.json` |
 
 A rule, an env var or a server for one harness alone goes in that harness's
 own option: `programs.pi.rules`, `programs.claude.rules`, `programs.pi.env`,
-`programs.claude.settings.env`, `programs.pi.mcp.servers`,
-`programs.claude.mcpServers`.
+an `env` key in a `programs.claude.settingsFragments` file,
+`programs.pi.mcpAdapterFragments`, `programs.claude.mcpServerFragments`.
 
-An MCP server is its `command`, `args` and `env`, plus three optional keys
-that never reach the server's own config as written:
+An MCP server fragment holds servers by name, each its `command`, `args` and
+`env`, plus keys that never reach the server's own config as written:
 
-```nix
-programs.ai.mcpServers.tickets = {
-  command = "tickets-mcp";
-  approve = [ "delete*" "put*" ];
-  claude.args = [ "--read-only" ];
-};
+```json
+{
+  "tickets": {
+    "command": "tickets-mcp",
+    "approve": ["delete*", "put*"],
+    "claude": { "args": ["--read-only"] }
+  }
+}
 ```
 
 - `approve` lists tool-name globs the user must say yes to. pi gets them as
   the adapter's `approveTools`; Claude Code gets an ask rule per glob
   (`mcp__tickets__delete*`), which prompts in every permission mode.
-  `approve = false` marks a server that only reads: pi never asks, and Claude
-  Code gets an allow rule for the whole server.
-- `pi` and `claude` hold fields for one harness. They win over the shared
-  ones, so a server can start with other arguments in one harness.
+  `"approve": false` marks a server that only reads: pi never asks, and
+  Claude Code gets an allow rule for the whole server.
+- `pi`, `claude` and `antigravity` hold fields for one harness. They win over
+  the shared ones, so a server can start with other arguments in one harness.
+
+[`mcp-pi.jq`](../modules/home/core/cli/ai/shared/mcp-pi.jq),
+[`mcp-claude.jq`](../modules/home/core/cli/ai/shared/mcp-claude.jq) and
+[`mcp-claude-permissions.jq`](../modules/home/core/cli/ai/shared/mcp-claude-permissions.jq)
+do the rendering.
 
 ## Hooks
 
@@ -57,10 +99,17 @@ A hook is a command that runs at an event of a session. Both harnesses run
 the same command, with Claude Code's hook protocol as the contract: the event
 arrives as JSON on stdin, and the reply, if any, is JSON on stdout.
 
+A hook fragment lists hooks by event:
+
+```json
+{
+  "PreToolUse": [{ "matcher": "Bash|mcp__.*", "command": "my-guard" }]
+}
+```
+
 ```nix
-programs.ai.hooks.PreToolUse = [
-  { matcher = "Bash|mcp__.*"; command = "my-guard"; }
-];
+programs.ai.hookFragments = [ ./hooks.json ];
+home.packages = [ my-guard ];
 ```
 
 | Event | Runs | pi event behind it |
@@ -83,6 +132,10 @@ Each entry has a `command` and four optional fields:
 - `async`: start the hook and do not wait for it.
 - `timeout`: seconds before the hook is stopped.
 
+[`check.jq`](../modules/home/core/cli/ai/hooks/check.jq) fails the build on
+another event or field. [`claude.jq`](../modules/home/core/cli/ai/hooks/claude.jq)
+renders the merged hooks for Claude Code.
+
 What a hook can say back:
 
 - `systemMessage`: shown to the user.
@@ -104,26 +157,23 @@ it is always `auto`.
 side. It reads the hooks from `~/.pi/agent/ai-hooks.json` and registers a
 handler only for the events that have one.
 
-Events only Claude Code has (`WorktreeCreate`, `Notification`) go in
-`programs.claude.settings.hooks`.
+Events only Claude Code has (`WorktreeCreate`, `Notification`) go in a
+`programs.claude.settingsFragments` file.
 
 ## Claude Code
 
-`programs.claude.settings` is `~/.claude/settings.json`. Any module may set
-part of it, and the parts merge as options do:
+`programs.claude.settingsFragments` is `~/.claude/settings.json`. A fragment
+from outside overrides the module's own
+[`settings.json`](../modules/home/core/cli/ai/claude/settings.json), and a
+null removes one of its keys:
 
-- A scalar set outside replaces the module's default.
-- A null removes a default, since a module cannot unset a key another one set.
-- Lists join. A hook list or `permissions.allow` set in three modules holds
-  all three, so a feature adds its own hooks and never rewrites the file.
-
-```nix
-programs.claude.settings = {
-  model = "sonnet";
-  effortLevel = null;
-  hooks.Stop = [ { hooks = [ { type = "command"; command = "my-hook"; } ]; } ];
-  permissions.allow = [ "Bash(my-hook:*)" ];
-};
+```json
+{
+  "model": "sonnet",
+  "effortLevel": null,
+  "hooks": { "Stop": [{ "hooks": [{ "type": "command", "command": "my-hook" }] }] },
+  "permissions": { "allow": ["Bash(my-hook:*)"] }
+}
 ```
 
 The module's own part gives every Claude Code home:
@@ -134,8 +184,8 @@ The module's own part gives every Claude Code home:
 | Status line | Model, effort, context use, plan limits |
 | `CLAUDE_CODE_PLUGIN_DIRS` | The sudo-ssh plugin |
 
-The hooks it shares with pi arrive from `programs.ai.hooks`; the Herdr ones
-are in [herdr-agents.md](herdr-agents.md).
+The hooks it shares with pi arrive from `programs.ai.hookFragments`; the
+Herdr ones are in [herdr-agents.md](herdr-agents.md).
 
 The other options:
 
@@ -143,10 +193,10 @@ The other options:
   start. The shared rules arrive here; set it for a file only Claude Code
   should read.
 - `commands`: slash commands, as `~/.claude/commands/<name>.md`.
-- `mcpServers`: merged by name into `~/.claude.json`, the only place Claude
-  Code reads user-scope servers from. That file also holds its login and
-  per-project state, so the module never owns it. The shared servers arrive
-  here too.
+- `mcpServerFragments`: files of servers by name, merged by name into
+  `~/.claude.json`, the only place Claude Code reads user-scope servers from.
+  That file also holds its login and per-project state, so the module never
+  owns it. The shared servers arrive here too.
 - `package`: null where something else installs Claude Code.
 
 Settings, rules and commands are copied, not linked. Claude Code rewrites
@@ -155,13 +205,14 @@ where a link would stop the activation.
 
 ## Adding a feature
 
-A feature that fits the hook events is one command in `programs.ai.hooks`,
-and both harnesses have it. The Herdr glue works this way.
+A feature that fits the hook events is one entry in a
+`programs.ai.hookFragments` file, and both harnesses have it. The Herdr glue,
+[`herdr.json`](../modules/home/core/cli/ai/hooks/herdr.json), works this way.
 
 A feature that needs more of one harness stays a pair: one command that does
-the work, a hook entry in `programs.claude.settings` and an extension in
-`programs.pi`. Ogham is a pair, since its pi side opens dialogs and reads the
-session's branch, which a hook cannot.
+the work, a hook entry in a `programs.claude.settingsFragments` file and an
+extension in `programs.pi`. Ogham is a pair, since its pi side opens dialogs
+and reads the session's branch, which a hook cannot.
 
 ## Antigravity
 
@@ -173,8 +224,8 @@ hands it the whole shared setup:
 | `rules` | One file each in `~/.gemini/config/rules`, marked `trigger: always_on` |
 | `skills` | `~/.gemini/config/skills` |
 | `env` | Set by a wrapper around `agy` |
-| `mcpServers` | Merged by name into `~/.gemini/config/mcp_config.json` |
-| `hooks` | Merged as the `ai` entry into `~/.gemini/config/hooks.json` |
+| `mcpServerFragments` | Merged by name into `~/.gemini/config/mcp_config.json` |
+| `hookFragments` | Merged as the `ai` entry into `~/.gemini/config/hooks.json` |
 
 `agy` edits both JSON files itself (`agy mcp add`, hook toggles), so the
 module merges into them and never owns them. It leaves `~/.gemini/GEMINI.md`
@@ -198,7 +249,7 @@ with a plain `true`.
 ### Hooks
 
 Antigravity has its own hook protocol, with other event names, camelCase
-JSON and its own tool names. [`antigravity-adapter.sh`](../modules/home/core/cli/ai/hooks/antigravity-adapter.sh)
+JSON and its own tool names. [`antigravity-adapter.sh`](../modules/home/core/cli/ai/hooks/antigravity-adapter.sh), called by [`hooks.jq`](../modules/home/core/cli/ai/antigravity/hooks.jq),
 runs each shared hook between the two, so the command still sees Claude
 Code's protocol:
 
@@ -231,5 +282,5 @@ What a hook says back:
 ### MCP approval
 
 Antigravity asks before any MCP tool its permissions do not name, so an
-`approve` list holds. `approve = false` does not reach it: `agy` keeps its
+`approve` list holds. `"approve": false` does not reach it: `agy` keeps its
 permissions where the docs do not say.

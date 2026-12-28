@@ -89,18 +89,29 @@ an item starts the task with title `<id>: <title>` and the URL as `link`,
 without asking the agent to look it up. `label` names the items in the
 picker (default `assigned`). For GitHub:
 
+A `gh-assigned.sh` beside the module:
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+gh search issues --assignee @me --state open --json number,title,url,repository \
+  | jq '[.[] | {id: "\(.repository.name)#\(.number)", title, url}]'
+```
+
+named in an `ogham.json` fragment:
+
+```json
+{ "taskSource": { "command": ["gh-assigned"] } }
+```
+
 ```nix
-programs.pi.ogham.settings.taskSource.command = [
-  (lib.getExe (
-    pkgs.writeShellApplication {
-      name = "gh-assigned";
-      runtimeInputs = [ pkgs.gh pkgs.jq ];
-      text = ''
-        gh search issues --assignee @me --state open --json number,title,url,repository \
-          | jq '[.[] | {id: "\(.repository.name)#\(.number)", title, url}]'
-      '';
-    }
-  ))
+programs.pi.ogham.settingsFragments = [ ./ogham.json ];
+home.packages = [
+  (pkgs.writeShellApplication {
+    name = "gh-assigned";
+    runtimeInputs = [ pkgs.gh pkgs.jq ];
+    text = builtins.readFile ./gh-assigned.sh;
+  })
 ];
 ```
 
@@ -172,11 +183,11 @@ and the run is not tried again.
 The side model is a Claude Code print run: `claude -p --model <model>` with
 the curator prompt as its system prompt, no tools, no session file, and
 project settings only, from `/`, so no user hook fires. It needs no key of
-its own. `programs.ogham.claude.settings` becomes `~/.claude/ogham.json`:
+its own. `programs.ogham.claude.settingsFragments` merge into `~/.claude/ogham.json`:
 `model` (default `haiku`; a model name Claude Code accepts, since an id it
 does not know falls back to its default model), `claude` (the executable),
 `curate`, `winGuidance`, `artifactRules`, `askOnStart` and `taskSource`. All
-but the first two default to `programs.pi.ogham.settings`, key by key, so one
+but the first two default to what `programs.pi.ogham.settingsFragments` set, key by key, so one
 setting serves both harnesses.
 
 The model sees the note again only when someone else changed it. A session's
@@ -185,15 +196,15 @@ note stays in its context.
 
 Follow-ups (impact and close prompts) and related notes run in pi only.
 
-The module adds its four hooks and the permissions for the skill to
-`programs.claude.settings`, where they join the hooks other modules set; see
+The module adds its four hooks and the permissions for the skill in a
+`programs.claude.settingsFragments` file, where they join the hooks other modules set; see
 [ai.md](ai.md).
 
 ## Curation
 
 After each agent run, the extension sends the run's transcript and the task
-note to a side model, set by `programs.pi.ogham.settings.model` (in Claude
-Code, by `programs.ogham.claude.settings.model`). The reply
+note to a side model, set by `model` in `~/.pi/agent/ogham.json` (in Claude
+Code, in `~/.claude/ogham.json`). The reply
 is JSON. Status and Next are replaced each run, so a hand edit there lasts
 only if the curator keeps it (it keeps Next items that are still open).
 Decisions, Findings, Links (picked from URLs seen in the run) and Log only
@@ -245,15 +256,17 @@ the same item on several hosts, so they dedupe by ID; other trackers go in
 `tickets`. The built-in rules know only public hosts: GitHub issues, pull
 requests, and commits, GitLab merge requests and commits, Atlassian issues,
 and Google Docs. Rules for an employer's internal hosts belong in a private
-flake, in `programs.pi.ogham.settings.artifactRules`:
+flake, as `artifactRules` in a `programs.pi.ogham.settingsFragments` file:
 
-```nix
-programs.pi.ogham.settings.artifactRules = {
-  tickets = [ ''^https://help\.example\.com/tickets/[A-Z]+\d+'' ];
-  issues = [ ''^https://issues\.example\.com/issues/[\w-]+'' ];
-  code = [ ''^https://review\.example\.com/changes/RV-\d+'' ];
-  docs = [ ''^https://wiki\.example\.com/'' ];
-};
+```json
+{
+  "artifactRules": {
+    "tickets": ["^https://help\\.example\\.com/tickets/[A-Z]+\\d+"],
+    "issues": ["^https://issues\\.example\\.com/issues/[\\w-]+"],
+    "code": ["^https://review\\.example\\.com/changes/RV-\\d+"],
+    "docs": ["^https://wiki\\.example\\.com/"]
+  }
+}
 ```
 
 Settings rules run before the built-in ones, and a bad pattern warns at

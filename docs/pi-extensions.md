@@ -13,7 +13,8 @@ Pi extensions come from two places.
 npm/package.json + npm/package-lock.json
         | mkPiExtension pkgs "<name>" { }
         v
-store path in npm layout -> programs.pi.settings.packages
+store path in npm layout -> programs.pi.packages.<name> -> ~/.pi/agent/packages/<name>
+                         -> "packages/<name>" in a settings.json fragment
 ```
 
 ### The pin
@@ -61,10 +62,13 @@ moves the patched line.
 1. Add it to `npm/package.json` with a pinned version.
 2. In `modules/home/core/cli/ai/pi/npm/`, run
    `npm install --package-lock-only --ignore-scripts`.
-3. Create `pi-<name>.nix` from a copy of
-   [`pi-ask-user.nix`](../modules/home/core/cli/ai/pi/pi-ask-user.nix).
-   Build with `mkPiExtension pkgs "<name>" { }`, add an enable option, and
-   append the result to `programs.pi.settings.packages`.
+3. Create `pi-<name>/pi-<name>.nix` from a copy of
+   [`pi-ask-user/`](../modules/home/core/cli/ai/pi/pi-ask-user/).
+   Build with `mkPiExtension pkgs "<name>" { }`, add an enable option, set
+   it as `programs.pi.packages.pi-<name>`, and add a `settings.json` beside it
+   holding `{"packages": ["packages/pi-<name>"]}` to
+   `programs.pi.settingsFragments`. pi reads a relative package path from
+   `~/.pi/agent`.
 4. Build `.#checks.x86_64-linux.pi-extensions-<home>`.
 
 ### Updates
@@ -91,7 +95,7 @@ thin adapter over `herdr-show`; see [ai.md](ai.md) and
 [herdr-agents.md](herdr-agents.md).
 
 A local extension that needs an npm dependency can still use the builder.
-[`pi-ttsr.nix`](../modules/home/core/cli/ai/pi/pi-ttsr.nix) builds
+[`pi-ttsr.nix`](../modules/home/core/cli/ai/pi/pi-ttsr/pi-ttsr.nix) builds
 `picomatch` with `mkPiExtension`.
 
 ## The load check
