@@ -13,7 +13,7 @@
       config = {
         services.tailscale = {
           enable = true;
-          openFirewall = true;
+          openFirewall = lib.mkDefault true;
           extraSetFlags = [ "--ssh=${lib.boolToString config.blizzard.tailscaleSsh}" ];
         };
         networking.firewall.trustedInterfaces = [ "tailscale0" ];

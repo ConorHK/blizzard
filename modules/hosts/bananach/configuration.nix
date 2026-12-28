@@ -50,6 +50,8 @@
         };
         # Reachable on tailscale0 only; the firewall stays shut on every other interface.
         openssh.openFirewall = false;
+        # Outbound NAT traversal still gives direct paths without an inbound port.
+        tailscale.openFirewall = false;
       };
 
       # Bind before tailscale assigns the address.
