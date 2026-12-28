@@ -16,6 +16,7 @@
       clip
       cnvim
       desktop
+      gh
       github-nix-access
       home-manager
       intgpu

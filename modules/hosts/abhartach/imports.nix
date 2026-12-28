@@ -17,6 +17,7 @@
       clip
       cnvim
       desktop
+      gh
       gaming
       github-nix-access
       home-manager
