@@ -1,0 +1,359 @@
+{
+  "panels": [
+    {
+      "datasource": {
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10
+          },
+          "max": 1,
+          "min": 0,
+          "unit": "percentunit"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 0
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right"
+        }
+      },
+      "targets": [
+        {
+          "expr": "1 - avg by (host) (rate(node_cpu_seconds_total{mode=\"idle\", host=~\"$host\"}[$__rate_interval]))",
+          "legendFormat": "{{host}}",
+          "refId": "A"
+        }
+      ],
+      "title": "CPU busy",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10
+          },
+          "max": 1,
+          "min": 0,
+          "unit": "percentunit"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 0
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right"
+        }
+      },
+      "targets": [
+        {
+          "expr": "(node_memory_MemAvailable_bytes{host=~\"$host\"} + node_zfs_arc_size or node_memory_MemAvailable_bytes{host=~\"$host\"}) / node_memory_MemTotal_bytes",
+          "legendFormat": "{{host}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Memory free (ZFS ARC counted free)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10
+          },
+          "max": 1,
+          "min": 0,
+          "unit": "percentunit"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 8
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right"
+        }
+      },
+      "targets": [
+        {
+          "expr": "1 - node_filesystem_avail_bytes{fstype!~\"tmpfs|ramfs|squashfs|overlay|fuse.*\", mountpoint!~\"/run/restic-zfs/.*\", host=~\"$host\"} / node_filesystem_size_bytes",
+          "legendFormat": "{{host}} {{mountpoint}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Disk used",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10
+          },
+          "unit": "percentunit"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 8
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right"
+        }
+      },
+      "targets": [
+        {
+          "expr": "rate(node_pressure_cpu_waiting_seconds_total{host=~\"$host\"}[$__rate_interval])",
+          "legendFormat": "{{host}} cpu",
+          "refId": "A"
+        },
+        {
+          "expr": "rate(node_pressure_memory_waiting_seconds_total{host=~\"$host\"}[$__rate_interval])",
+          "legendFormat": "{{host}} memory",
+          "refId": "B"
+        },
+        {
+          "expr": "rate(node_pressure_io_waiting_seconds_total{host=~\"$host\"}[$__rate_interval])",
+          "legendFormat": "{{host}} io",
+          "refId": "C"
+        }
+      ],
+      "title": "Pressure stall",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10
+          },
+          "unit": "bytes"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right"
+        }
+      },
+      "targets": [
+        {
+          "expr": "topk(10, label_replace(container_memory_working_set_bytes{id=~\".+\\\\.service\", id!~\".*/user@[0-9]+\\\\.service\", host=~\"$host\"}, \"unit\", \"$1\", \"id\", \".*/(.+)\\\\.service\"))",
+          "legendFormat": "{{host}} {{unit}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Top services by memory",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 16
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right"
+        }
+      },
+      "targets": [
+        {
+          "expr": "topk(10, label_replace(rate(container_cpu_usage_seconds_total{id=~\".+\\\\.service\", id!~\".*/user@[0-9]+\\\\.service\", host=~\"$host\"}[$__rate_interval]), \"unit\", \"$1\", \"id\", \".*/(.+)\\\\.service\"))",
+          "legendFormat": "{{host}} {{unit}}",
+          "refId": "A"
+        }
+      ],
+      "title": "Top services by CPU (cores)",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10
+          },
+          "unit": "Bps"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 24
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right"
+        }
+      },
+      "targets": [
+        {
+          "expr": "sum by (host) (rate(node_network_receive_bytes_total{device!~\"lo|veth.*|podman.*\", host=~\"$host\"}[$__rate_interval]))",
+          "legendFormat": "{{host}} in",
+          "refId": "A"
+        },
+        {
+          "expr": "-sum by (host) (rate(node_network_transmit_bytes_total{device!~\"lo|veth.*|podman.*\", host=~\"$host\"}[$__rate_interval]))",
+          "legendFormat": "{{host}} out",
+          "refId": "B"
+        }
+      ],
+      "title": "Network",
+      "type": "timeseries"
+    },
+    {
+      "datasource": {
+        "uid": "prometheus"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "custom": {
+            "fillOpacity": 10
+          },
+          "unit": "short"
+        }
+      },
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 12,
+        "y": 24
+      },
+      "options": {
+        "legend": {
+          "calcs": [
+            "lastNotNull",
+            "max"
+          ],
+          "displayMode": "table",
+          "placement": "right"
+        }
+      },
+      "targets": [
+        {
+          "expr": "increase(node_vmstat_oom_kill{host=~\"$host\"}[1h])",
+          "legendFormat": "{{host}} kernel",
+          "refId": "A"
+        },
+        {
+          "expr": "sum by (host, id) (increase(container_oom_events_total{host=~\"$host\"}[1h])) > 0",
+          "legendFormat": "{{host}} {{id}}",
+          "refId": "B"
+        }
+      ],
+      "title": "OOM kills",
+      "type": "timeseries"
+    }
+  ],
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "templating": {
+    "list": [
+      {
+        "current": {
+          "text": "All",
+          "value": "$__all"
+        },
+        "datasource": {
+          "uid": "prometheus"
+        },
+        "includeAll": true,
+        "multi": true,
+        "name": "host",
+        "query": "label_values(up, host)",
+        "type": "query"
+      }
+    ]
+  },
+  "time": {
+    "from": "now-24h"
+  },
+  "title": "Overview",
+  "uid": "blizzard-overview"
+}
