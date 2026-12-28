@@ -17,20 +17,11 @@
                 stateVersion = "25.05";
               };
               programs = {
-                claude.enable = true;
-                ai.hooks.PreToolUse = [
-                  {
-                    matcher = "Bash|mcp__.*";
-                    command = "guard --strict";
-                    timeout = 5;
-                  }
-                ];
-                ai.hooks.PostToolUse = [
-                  {
-                    command = "after";
-                    async = true;
-                  }
-                ];
+                claude = {
+                  enable = true;
+                  package = null;
+                };
+                ai.hookFragments = [ ./hooks.json ];
               };
             }
           ];
@@ -54,7 +45,7 @@
             mkdir -p "$HOME" bin
 
             # The adapter, against a stand-in pi and the real one.
-            cp -r ${../../../../../modules/home/core/cli/ai/hooks} hooks
+            cp -r ${../../../../../../modules/home/core/cli/ai/hooks} hooks
             cp ${./hooks-test.ts} hooks.test.ts
             cp ${./hooks-fake-provider.ts} fake-provider.ts
             ln -s ${pi}/lib/pi/node_modules node_modules
@@ -73,7 +64,7 @@
             # The session label hook, as each harness runs it, with a stand-in hc.
             printf '#!/bin/sh\necho "$*" >> %s/hc.log\n' "$PWD" >bin/hc
             chmod +x bin/hc
-            export PATH=$PWD/bin:$PATH HC_TERMINAL_ID=t7
+            export PATH=$PWD/bin:${home.home.path}/bin:$PATH HC_TERMINAL_ID=t7
             event='{"hook_event_name": "SessionStart", "session_id": "abc", "transcript_path": "/sessions/abc.jsonl"}'
             label=$(jq -r '.SessionStart[0].command' "$manifest")
             AI_HARNESS=pi "$label" <<<"$event"

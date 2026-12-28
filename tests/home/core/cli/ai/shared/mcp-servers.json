@@ -1,0 +1,13 @@
+{
+  "tickets": {
+    "command": "tickets-mcp",
+    "args": ["--all"],
+    "approve": ["delete*", "put*"],
+    "claude": { "args": ["--some"] },
+    "pi": { "lifecycle": "lazy" }
+  },
+  "reader": {
+    "command": "reader-mcp",
+    "approve": false
+  }
+}

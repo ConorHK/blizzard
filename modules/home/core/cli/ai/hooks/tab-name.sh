@@ -1,7 +1,7 @@
-# shellcheck shell=bash
+#!/usr/bin/env bash
+set -euo pipefail
 # UserPromptSubmit hook: hands the prompt to herdr-tab-name.
 # Usage: ai-tab-name, with the hook's JSON on stdin.
-set -euo pipefail
 
 command -v herdr-tab-name >/dev/null || exit 0
 input=$(cat)

@@ -1,7 +1,7 @@
-# shellcheck shell=bash
+#!/usr/bin/env bash
+set -euo pipefail
 # UserPromptSubmit hook: a note another agent sent with hc ("FYI: ...") stays in the conversation and starts no run.
 # Usage: ai-hc-note, with the hook's JSON on stdin.
-set -euo pipefail
 
 [ -n "${HC_TERMINAL_ID:-}" ] || exit 0
 prompt=$(jq -r '.prompt // empty')

@@ -20,25 +20,10 @@
                 ai = {
                   rules.shared = pkgs.writeText "shared.md" "A rule for every harness.";
                   env.MODEL_REGION = "eu-north-1";
-                  mcpServers = {
-                    tickets = {
-                      command = "tickets-mcp";
-                      args = [ "--all" ];
-                      approve = [
-                        "delete*"
-                        "put*"
-                      ];
-                      claude.args = [ "--some" ];
-                      pi.lifecycle = "lazy";
-                    };
-                    reader = {
-                      command = "reader-mcp";
-                      approve = false;
-                    };
-                  };
+                  mcpServerFragments = [ ./mcp-servers.json ];
                 };
                 pi.rules.pi-only = pkgs.writeText "pi-only.md" "A rule for pi.";
-                pi.mcp.settings.approveTools = "destructive";
+                pi.mcpAdapterFragments = [ ./pi-mcp-adapter.json ];
                 claude.rules.claude-only = pkgs.writeText "claude-only.md" "A rule for Claude Code.";
               };
             }

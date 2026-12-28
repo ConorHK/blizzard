@@ -1,7 +1,7 @@
-# shellcheck shell=bash
+#!/usr/bin/env bash
+set -euo pipefail
 # SessionStart hook: labels the herdr-core terminal with the session, so herdr-resume can reopen it and Ovis can show the chat.
 # Usage: ai-session-label, with the hook's JSON on stdin.
-set -euo pipefail
 
 [ -n "${HC_TERMINAL_ID:-}" ] && command -v hc >/dev/null || exit 0
 input=$(cat)

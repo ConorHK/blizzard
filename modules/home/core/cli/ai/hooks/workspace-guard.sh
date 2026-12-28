@@ -1,7 +1,7 @@
-# shellcheck shell=bash
+#!/usr/bin/env bash
+set -euo pipefail
 # SessionStart hook: passes herdr-workspace-guard's warning to the user and the model.
 # Usage: ai-workspace-guard, with the hook's JSON on stdin.
-set -euo pipefail
 
 command -v herdr-workspace-guard >/dev/null || exit 0
 input=$(cat)

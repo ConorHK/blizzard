@@ -1,4 +1,4 @@
-{
+topLevel: {
   nixpkgs.allowedUnfreePackages = [ "antigravity-cli" ];
 
   flake.modules.homeManager.ai =
@@ -11,7 +11,7 @@
     let
       shared = config.programs.ai;
       cfg = shared.antigravity;
-      settingsFormat = pkgs.formats.json { };
+      inherit (topLevel.config.flake.lib) mergeJson;
       toggle = lib.types.attrsOf (
         lib.types.submodule {
           options.enabled = lib.mkOption {
@@ -29,7 +29,7 @@
       ruleFile =
         name: source:
         pkgs.concatText "antigravity-rule-${name}.md" [
-          ./antigravity/rule-header.md
+          ./rule-header.md
           source
         ];
 
@@ -50,83 +50,27 @@
             '';
           };
 
-      mcpServers = lib.mapAttrs (
-        _: server:
-        removeAttrs server [
-          "approve"
-          "pi"
-          "claude"
-          "antigravity"
-          "type"
-        ]
-        // server.antigravity or { }
-      ) shared.mcpServers;
-
       adapter = pkgs.writeShellApplication {
         name = "ai-antigravity-adapter";
         runtimeInputs = [
           pkgs.jq
           pkgs.coreutils
         ];
-        text = builtins.readFile ./hooks/antigravity-adapter.sh;
+        text = builtins.readFile ../hooks/antigravity-adapter.sh;
       };
-      # Antigravity matches its own tool names, so every tool hook runs and the adapter matches Claude Code's names.
-      handler =
-        event: entry:
-        {
-          type = "command";
-          command = lib.escapeShellArgs [
-            (lib.getExe adapter)
-            event
-            (if entry.matcher == null then "" else entry.matcher)
-            (if entry.interactive then "1" else "0")
-            (if entry.async then "1" else "0")
-            entry.command
-          ];
-        }
-        // lib.optionalAttrs (entry.timeout != null) { inherit (entry) timeout; };
-      native = {
-        SessionStart = "SessionStart";
-        UserPromptSubmit = "PreInvocation";
-        PreToolUse = "PreToolUse";
-        PostToolUse = "PostToolUse";
-        Stop = "Stop";
+      mcpFile = mergeJson pkgs "antigravity-mcp-servers.json" {
+        fragments = [ shared.mcpServersFile ];
+        filter = ./mcp.jq;
       };
-      tool = event: event == "PreToolUse" || event == "PostToolUse";
-      hooks = lib.foldlAttrs (
-        acc: event: entries:
-        let
-          handlers = map (handler event) entries;
-          to = native.${event} or null;
-        in
-        if to == null || entries == [ ] then
-          acc
-        else
-          acc
-          // {
-            ${to} =
-              (acc.${to} or [ ])
-              ++ (
-                if tool event then
-                  [
-                    {
-                      matcher = "*";
-                      hooks = handlers;
-                    }
-                  ]
-                else
-                  handlers
-              );
-          }
-      ) { } shared.hooks;
-
-      mcpFile = settingsFormat.generate "antigravity-mcp-servers.json" mcpServers;
-      hooksFile = settingsFormat.generate "antigravity-hooks.json" { ai = hooks; };
+      hooksFile = mergeJson pkgs "antigravity-hooks.json" {
+        fragments = [ shared.hooksFile ];
+        filter = ./hooks.jq;
+      };
       # agy edits both files itself (agy mcp add, hook toggles), so merge ours in by name.
       merge = pkgs.writeShellApplication {
         name = "antigravity-merge-config";
         runtimeInputs = [ pkgs.jq ];
-        text = builtins.readFile ./antigravity/merge-config.sh;
+        text = builtins.readFile ./merge-config.sh;
       };
     in
     {
@@ -149,7 +93,10 @@
 
       config = lib.mkIf cfg.enable {
         home = {
-          packages = [ package ];
+          packages = [
+            package
+            adapter
+          ];
           file =
             lib.mapAttrs' (
               name: source: lib.nameValuePair ".gemini/config/rules/${name}.md" { source = ruleFile name source; }

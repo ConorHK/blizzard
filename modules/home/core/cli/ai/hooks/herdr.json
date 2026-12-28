@@ -1,0 +1,13 @@
+{
+  "SessionStart": [
+    { "command": "ai-session-label", "interactive": true },
+    { "command": "ai-workspace-guard", "interactive": true }
+  ],
+  "UserPromptSubmit": [
+    { "command": "ai-hc-note", "interactive": true },
+    { "command": "ai-tab-name", "interactive": true }
+  ],
+  "SessionEnd": [
+    { "command": "ai-canvas-clear", "interactive": true }
+  ]
+}

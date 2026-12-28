@@ -1,4 +1,5 @@
-# shellcheck shell=bash
+#!/usr/bin/env bash
+set -euo pipefail
 # Runs one shared hook for Antigravity: native event JSON in, Claude Code's hook protocol to the command, native reply out.
 # Usage: ai-antigravity-adapter <event> <matcher> <interactive> <async> <command>
 event=$1 matcher=$2 interactive=$3 async=$4 command=$5

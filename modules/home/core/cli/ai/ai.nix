@@ -34,12 +34,8 @@ in
           };
         };
         pi = {
-          settings = lib.mapAttrs (_: lib.mkDefault) {
-            defaultProvider = "claude-bridge";
-            defaultModel = "claude-opus-5-5";
-            defaultThinkingLevel = "medium";
-          };
-          advisor.settings.model = lib.mkDefault "claude-bridge/claude-sonnet-5-5";
+          settingsFragments = lib.mkBefore [ ./pi-settings.json ];
+          advisor.settingsFragments = lib.mkBefore [ ./advisor.json ];
         };
       };
     };

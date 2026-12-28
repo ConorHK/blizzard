@@ -1,0 +1,4 @@
+{
+  "PreToolUse": [{ "matcher": "Bash|mcp__.*", "command": "guard --strict", "timeout": 5 }],
+  "PostToolUse": [{ "command": "after", "async": true }]
+}

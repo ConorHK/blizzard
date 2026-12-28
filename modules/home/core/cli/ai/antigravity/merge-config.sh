@@ -1,4 +1,5 @@
-# shellcheck shell=bash
+#!/usr/bin/env bash
+set -euo pipefail
 # Merges our MCP servers and hooks into Antigravity's own files, which agy also edits.
 # Usage: antigravity-merge-config <mcp-servers.json> <hooks.json>
 dir="$HOME/.gemini/config"
