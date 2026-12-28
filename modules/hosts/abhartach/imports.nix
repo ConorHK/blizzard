@@ -22,6 +22,7 @@
       home-manager
       kubernetes
       kvm-amd
+      logitech
       ncps-client
       nixbuild
       pi
