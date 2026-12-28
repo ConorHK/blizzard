@@ -1,0 +1,6 @@
+{
+  "model": "opus",
+  "effort": "medium",
+  "env": { "A": "1" },
+  "allow": ["Read"]
+}

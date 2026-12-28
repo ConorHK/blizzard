@@ -1,0 +1,6 @@
+{
+  "model": "sonnet",
+  "effort": null,
+  "env": { "B": "2" },
+  "allow": ["Bash(x:*)"]
+}
