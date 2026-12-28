@@ -42,37 +42,30 @@ _: {
       };
 
       # Public half only: the gym, the times and the login live in the secret.
-      configJson = (pkgs.formats.json { }).generate "aqua-booking.json" {
-        inherit (cfg)
-          className
-          timezone
-          releaseHorizonDays
-          releaseTime
-          ;
-        api = {
-          inherit (cfg) subscriptionKey userAgent;
-          base = cfg.apiBase;
-          origin = "https://nh-booking-microsite.nuffieldhealth.com";
-        };
-        auth = {
-          instance = cfg.authInstance;
-          tenant = "mynuffield.onmicrosoft.com";
-          policy = "B2C_1A_NUFFV2_SignInOrSignUpLoA1";
-          clientId = "d88bdc88-b6a5-48a3-9619-7311cd904761";
-          scope = "openid https://mynuffield.onmicrosoft.com/BookingAPIM/booking_api_access";
-          redirectUri = "https://nh-booking-microsite.nuffieldhealth.com/auth/callback/";
-        };
-        retry = {
-          inherit (cfg.retry)
-            budgetSeconds
-            baseSeconds
-            maxBackoffSeconds
-            maxRetryAfterSeconds
-            requestTimeoutSeconds
+      configJson = (pkgs.formats.json { }).generate "aqua-booking.json" (
+        lib.recursiveUpdate (lib.importJSON ./aqua-booking.json) {
+          inherit (cfg)
+            className
+            timezone
+            releaseHorizonDays
+            releaseTime
             ;
-        };
-        stateDir = "/var/lib/aqua-booking";
-      };
+          api = {
+            inherit (cfg) subscriptionKey userAgent;
+            base = cfg.apiBase;
+          };
+          auth.instance = cfg.authInstance;
+          retry = {
+            inherit (cfg.retry)
+              budgetSeconds
+              baseSeconds
+              maxBackoffSeconds
+              maxRetryAfterSeconds
+              requestTimeoutSeconds
+              ;
+          };
+        }
+      );
 
       start = pkgs.writeShellApplication {
         name = "aqua-booking-start";
