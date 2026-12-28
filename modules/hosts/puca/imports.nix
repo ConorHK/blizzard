@@ -33,6 +33,8 @@ in
       github-nix-access
       grub-boot
       home-assistant
+      mosquitto
+      mosquitto-secrets
       nginx
       podman
       server-users

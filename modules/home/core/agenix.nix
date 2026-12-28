@@ -19,7 +19,8 @@
         secretsMountPoint = "/home/${config.home.username}/.local/share/agenix.d";
 
         rekey = {
-          masterIdentities = [ ../../../.secrets/age-yubikey-identity.pub ];
+          # String interpolation preserves store context under Nix lazy-trees.
+          masterIdentities = [ "${../../../.secrets/age-yubikey-identity.pub}" ];
           extraEncryptionPubkeys = [ (lib.fileContents ../../../.secrets/age-fido2-backup-recipient.pub) ];
           agePlugins = [
             pkgs.age-plugin-yubikey
