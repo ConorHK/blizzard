@@ -190,12 +190,7 @@ in
             after = [ "network-online.target" ];
             unitConfig.OnFailure = "alert-failure@container-smoke-dispatch.service";
             path = [ pkgs.curl ];
-            script = ''
-              printf 'Authorization: Bearer %s\n' "$(tr -d '[:space:]' <"$CREDENTIALS_DIRECTORY/token")" |
-                curl -fsS --retry 3 --retry-all-errors --max-time 20 -H @- \
-                  -H 'Accept: application/vnd.github+json' -d '{"ref":"main"}' \
-                  https://api.github.com/repos/ConorHK/blizzard/actions/workflows/container-smoke.yml/dispatches
-            '';
+            script = builtins.readFile ./dispatch.sh;
             serviceConfig = {
               Type = "oneshot";
               DynamicUser = true;
