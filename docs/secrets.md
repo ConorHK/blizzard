@@ -91,7 +91,7 @@ To recover with only the backup key:
 
 ## Expiring credentials
 
-Some tokens expire or can be revoked. [`secret-expiry.nix`](../modules/nixos/core/secret-expiry.nix)
+Some tokens expire or can be revoked. [`secret-expiry.nix`](../modules/nixos/core/secret-expiry/secret-expiry.nix)
 (in `core`) checks registered secrets daily, and alerts 14 days before expiry
 (`warnDays`). Built-in probes check cachix tokens for write access and GitHub
 tokens. Register a secret under `blizzard.secretExpiry.secrets`, as
