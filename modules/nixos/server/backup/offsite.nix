@@ -7,7 +7,6 @@ _: {
       source = config.blizzard.backup.jobs.service-data;
       mountPoint = "/mnt/offsite";
       mountUnit = "mnt-offsite.mount";
-      alertSend = lib.getExe config.blizzard.alerts.send;
       statusFile = "/var/lib/restic-status/offsite.backup";
     in
     {
@@ -70,17 +69,13 @@ _: {
                 Type = "oneshot";
                 Environment = "ALERT_TOPIC_FILE=${config.blizzard.backup.ntfyTopicFile}";
               };
-              script = ''
-                set -euo pipefail
-                ${alertSend} "Offsite backup started" "Leave the drive plugged in" 3 floppy_disk
-                systemctl start ${mountUnit}
-                install -d -o ${source.user} -g ${source.user} -m 0700 ${mountPoint}/restic
-                trap 'systemctl stop ${mountUnit}' EXIT
-                systemctl start restic-backups-offsite.service
-                systemctl stop ${mountUnit}
-                trap - EXIT
-                ${alertSend} "Offsite backup done" "Safe to unplug the drive" 3 white_check_mark
-              '';
+              path = [ config.blizzard.alerts.send ];
+              environment = {
+                OFFSITE_MOUNT = mountPoint;
+                OFFSITE_MOUNT_UNIT = mountUnit;
+                OFFSITE_OWNER = source.user;
+              };
+              script = builtins.readFile ./offsite-backup.sh;
             };
 
             offsite-freshness = {
@@ -90,13 +85,13 @@ _: {
                 Type = "oneshot";
                 Environment = "ALERT_TOPIC_FILE=${config.blizzard.backup.ntfyTopicFile}";
               };
-              script = ''
-                last=$(cat ${statusFile} 2>/dev/null || echo 0)
-                days=$(( ($(date +%s) - last) / 86400 ))
-                if [ "$days" -gt ${toString cfg.maxAgeDays} ]; then
-                  ${alertSend} "Offsite backup stale" "Last offsite run $days days ago; plug the drive into ${config.networking.hostName}" 3 warning
-                fi
-              '';
+              path = [ config.blizzard.alerts.send ];
+              environment = {
+                STATUS_FILE = statusFile;
+                MAX_AGE_DAYS = toString cfg.maxAgeDays;
+                HOST_NAME = config.networking.hostName;
+              };
+              script = builtins.readFile ./offsite-freshness.sh;
             };
           };
 

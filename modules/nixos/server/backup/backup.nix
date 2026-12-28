@@ -14,8 +14,24 @@ _: {
       # Read by the sidebar backup module.
       statusDir = "/var/lib/restic-status";
 
-      zfs = lib.getExe' config.boot.zfs.package "zfs";
       alertSend = lib.getExe config.blizzard.alerts.send;
+
+      containers = pkgs.writeShellApplication {
+        name = "restic-containers";
+        runtimeInputs = [
+          pkgs.coreutils
+          pkgs.systemd
+        ];
+        text = builtins.readFile ./containers.sh;
+      };
+
+      status = pkgs.writeShellApplication {
+        name = "restic-status";
+        runtimeInputs = [ pkgs.coreutils ];
+        text = builtins.readFile ./status.sh;
+      };
+
+      lines = name: paths: pkgs.writeText name (lib.concatLines paths);
 
       jobOptions =
         { name, ... }:
@@ -126,21 +142,9 @@ _: {
           useZfs = job.zfsDatasets != { };
           snapName = "restic-${name}";
           snapRoot = "/run/restic-zfs/${name}";
-          eachDataset = f: lib.concatStringsSep "\n" (lib.mapAttrsToList f job.zfsDatasets);
 
           containerScript =
-            action:
-            pkgs.writeShellScript "restic-${action}-containers" ''
-              ${lib.concatMapStringsSep "\n" (
-                c: "XDG_RUNTIME_DIR=/run/user/$(id -u) ${pkgs.systemd}/bin/systemctl --user ${action} ${c}.service"
-              ) job.pauseContainers}
-            '';
-          # Containers run under the backup user's manager.
-          userCtl =
-            action:
-            lib.concatMapStringsSep "\n" (
-              c: "${pkgs.systemd}/bin/systemctl --user -M containers@ ${action} ${c}.service"
-            ) job.pauseContainers;
+            action: "${lib.getExe containers} ${action} ${lib.escapeShellArgs job.pauseContainers}";
 
           repoService = cache: {
             Type = "oneshot";
@@ -225,9 +229,7 @@ _: {
                 # Read owner-only service data, no writes.
                 AmbientCapabilities = [ "CAP_DAC_READ_SEARCH" ];
                 # "+": root, whatever the job user.
-                ExecStartPost = "+${pkgs.writeShellScript "restic-status-${name}" ''
-                  ${pkgs.coreutils}/bin/date +%s > ${statusDir}/${name}.backup
-                ''}";
+                ExecStartPost = "+${lib.getExe status} ${statusDir}/${name}.backup";
                 # Restic reads the snapshot at live paths.
                 BindReadOnlyPaths = lib.mapAttrsToList (_: mp: "${snapRoot}${mp}:${mp}") job.zfsDatasets;
               };
@@ -236,37 +238,18 @@ _: {
             "restic-zfs-snapshot-${name}" = lib.mkIf useZfs {
               description = "Snapshot ZFS datasets for restic job ${name}";
               unitConfig.OnFailure = "alert-failure@restic-zfs-snapshot-${name}.service";
-              path = [ pkgs.util-linux ];
+              path = [
+                pkgs.util-linux
+                config.boot.zfs.package
+              ];
+              environment = {
+                SNAP_DATASETS = toString (lib.mapAttrsToList (ds: mp: "${ds}=${mp}") job.zfsDatasets);
+                SNAP_NAME = snapName;
+                SNAP_ROOT = snapRoot;
+                PAUSE_CONTAINERS = toString job.pauseContainers;
+              };
               serviceConfig.Type = "oneshot";
-              script = ''
-                set -euo pipefail
-                ${eachDataset (
-                  ds: mp: ''
-                    if mountpoint -q ${snapRoot}${mp}; then umount ${snapRoot}${mp}; fi
-                    if ${zfs} list -H -t snapshot ${ds}@${snapName} >/dev/null 2>&1; then
-                      ${zfs} destroy ${ds}@${snapName}
-                    fi
-                  ''
-                )}
-                ${userCtl "stop"}
-                trap '${userCtl "start"}' EXIT
-                # One command per pool, since zfs snapshot cannot span pools.
-                ${lib.concatMapStringsSep "\n"
-                  (dss: "${zfs} snapshot ${lib.concatMapStringsSep " " (ds: "${ds}@${snapName}") dss}")
-                  (
-                    lib.attrValues (lib.groupBy (ds: lib.head (lib.splitString "/" ds)) (lib.attrNames job.zfsDatasets))
-                  )
-                }
-                ${userCtl "start"}
-                trap - EXIT
-                # Explicit mounts; .zfs automounts expire mid-backup.
-                ${eachDataset (
-                  ds: mp: ''
-                    mkdir -p ${snapRoot}${mp}
-                    ${config.boot.zfs.package}/bin/mount.zfs ${ds}@${snapName} ${snapRoot}${mp}
-                  ''
-                )}
-              '';
+              script = builtins.readFile ./zfs-snapshot.sh;
             };
 
             "restic-freshness-${name}" = lib.mkIf job.freshness {
@@ -274,58 +257,22 @@ _: {
               # The watchdog itself must not fail silently.
               unitConfig.OnFailure = "alert-failure@restic-freshness-${name}.service";
               path = [
+                config.blizzard.alerts.send
                 pkgs.restic
                 pkgs.jq
                 pkgs.coreutils
                 pkgs.findutils
               ];
+              environment = {
+                BACKUP_NAME = name;
+                BACKUP_UNIT = unit;
+                DUMP_PATHS = lines "restic-${name}-dump-paths" job.dumpPaths;
+                FRESH_PATHS = lines "restic-${name}-fresh-paths" job.freshPaths;
+                FRESH_MAX_AGE = toString (job.freshMaxAge * 3600);
+              };
               # Root, not the backup user: the ntfy topic is root-owned.
               serviceConfig = repoService "restic-freshness-${name}";
-              script = ''
-                set -uo pipefail
-                alert() {
-                  ${alertSend} "Backup stale" "$1" 4 warning
-                }
-                now=$(date +%s)
-                # A dead dump job leaves old dumps restic keeps saving.
-                for dir in ${lib.escapeShellArgs job.dumpPaths}; do
-                  if [ -z "$(find "$dir" -type f -print -quit 2>/dev/null)" ]; then
-                    alert "No dumps in $dir"
-                    continue
-                  fi
-                  stale=$(find "$dir" -type f -mmin +1560)
-                  if [ -n "$stale" ]; then
-                    echo "$stale"
-                    alert "$(wc -l <<<"$stale") dumps over 26h old in $dir"
-                  fi
-                done
-                # A source that stops writing leaves old files restic keeps saving.
-                # Skips syncthing markers, which never change.
-                for dir in ${lib.escapeShellArgs job.freshPaths}; do
-                  newest=$(find "$dir" -name '.st*' -prune -o -type f -printf '%T@\n' 2>/dev/null \
-                    | sort -n | tail -n 1)
-                  if [ -z "$newest" ]; then
-                    alert "No files in $dir"
-                  elif [ $(( now - ''${newest%.*} )) -gt ${toString (job.freshMaxAge * 3600)} ]; then
-                    alert "No new files in $dir for $(( (now - ''${newest%.*}) / 3600 ))h"
-                  fi
-                done
-                # `|| true`: the generated job script runs with -e, so an
-                # unreachable or uninitialized repo would abort before alerting.
-                # restic's stderr goes to the journal, not /dev/null, so the
-                # reason an alert fired is recoverable afterwards.
-                newest=$(restic snapshots --json --latest 1 \
-                  | jq -r 'max_by(.time).time // empty' || true)
-                if [ -z "$newest" ]; then
-                  alert "${name}: no snapshots, check journalctl -u ${unit}"
-                  exit 0
-                fi
-                age=$(( now - $(date -d "$newest" +%s) ))
-                # 26h: one daily backup plus margin for a slow run.
-                if [ "$age" -gt 93600 ]; then
-                  alert "${name}: newest snapshot is $((age / 3600))h old"
-                fi
-              '';
+              script = builtins.readFile ./freshness.sh;
             };
 
             # Weekly proof the real repo restores.
@@ -335,6 +282,7 @@ _: {
               # Forget can drop the snapshot mid-drill.
               after = [ "${unit}.service" ];
               path = [
+                config.blizzard.alerts.send
                 pkgs.restic
                 pkgs.jq
                 pkgs.coreutils
@@ -343,103 +291,16 @@ _: {
                 pkgs.gzip
                 pkgs.sqlite
               ];
+              environment = {
+                BACKUP_NAME = name;
+                BACKUP_PATHS = lines "restic-${name}-paths" allPaths;
+                DRILL_STATUS = "${statusDir}/${name}.drill";
+              };
               serviceConfig = repoService "restic-restore-drill-${name}" // {
                 Nice = 19;
                 PrivateTmp = true;
               };
-              script = ''
-                set -uo pipefail
-                problems=$(mktemp)
-                trap 'install -m 644 "$problems" ${statusDir}/${name}.drill' EXIT
-                alert() {
-                  echo "$1" >>"$problems"
-                  ${alertSend} "Restore drill failed" "${name}: $1" 4 warning
-                }
-                snap=$(restic snapshots --json --latest 1 | jq -c 'max_by(.time) // empty' || true)
-                if [ -z "$snap" ]; then
-                  alert "No snapshot to restore from"
-                  exit 0
-                fi
-                id=$(jq -r .id <<<"$snap")
-                taken=$(date -d "$(jq -r .time <<<"$snap")" +%s)
-
-                listing=$(mktemp)
-                if ! restic ls --json "$id" | jq -r 'select(.type == "file") | .path' >"$listing"; then
-                  alert "Could not list latest snapshot"
-                  exit 0
-                fi
-
-                checked=0
-                missing=()
-                bad=()
-                for root in ${lib.escapeShellArgs allPaths}; do
-                  if ! jq -e --arg p "$root" 'any(.paths[]; . == $p)' <<<"$snap" >/dev/null; then
-                    missing+=("$root")
-                    continue
-                  fi
-                  while IFS= read -r f; do
-                    # Skip files changed, renamed or gone since; ctime
-                    # catches log rotation, which keeps mtime. The hour
-                    # covers writes between ZFS snapshot and restic.
-                    changed=$(stat -c %Z -- "$f" 2>/dev/null) || continue
-                    [ "$changed" -lt $((taken - 3600)) ] || continue
-                    if restic dump "$id" "$f" | cmp -s - "$f"; then
-                      checked=$((checked + 1))
-                    else
-                      bad+=("$f")
-                    fi
-                  done < <(awk -v p="$root/" 'index($0, p) == 1' "$listing" | shuf -n 3)
-                done
-
-                # Matching bytes can still be a torn database.
-                work=$(mktemp -d -p /var/tmp)
-                dbs=0
-                corrupt=()
-                while IFS= read -r f; do
-                  case "$f" in
-                    *.sql.gz)
-                      # pg_dump and mariadb-dump write this footer last.
-                      if restic dump "$id" "$f" | gzip -dc | tail -n 5 | grep -qi 'dump complete'; then
-                        dbs=$((dbs + 1))
-                      else
-                        corrupt+=("$f")
-                      fi
-                      ;;
-                    *)
-                      rm -f "$work"/check.db*
-                      if ! restic dump "$id" "$f" >"$work/check.db"; then
-                        corrupt+=("$f")
-                        continue
-                      fi
-                      # Some apps use .db for other formats.
-                      printf 'SQLite format 3\0' | cmp -s -n 16 - "$work/check.db" || continue
-                      if [ "$(sqlite3 "$work/check.db" 'PRAGMA integrity_check' 2>&1)" = ok ]; then
-                        dbs=$((dbs + 1))
-                      else
-                        corrupt+=("$f")
-                      fi
-                      ;;
-                  esac
-                done < <(grep -E '\.(db|sqlite3?|sql\.gz)$' "$listing")
-                rm -rf "$work"
-
-                if [ "''${#missing[@]}" -gt 0 ]; then
-                  printf 'missing from snapshot: %s\n' "''${missing[@]}"
-                  alert "''${#missing[@]} backup paths missing from snapshot"
-                fi
-                if [ "''${#bad[@]}" -gt 0 ]; then
-                  printf 'differs from disk: %s\n' "''${bad[@]}"
-                  alert "''${#bad[@]} restored files differ from disk"
-                fi
-                if [ "''${#corrupt[@]}" -gt 0 ]; then
-                  printf 'corrupt database: %s\n' "''${corrupt[@]}"
-                  alert "''${#corrupt[@]} restored databases are corrupt"
-                fi
-                if [ "$checked" -eq 0 ] && [ "''${#bad[@]}" -eq 0 ] && [ "''${#missing[@]}" -eq 0 ]; then
-                  alert "Restore drill compared no files"
-                fi
-                echo "restore drill: $checked files match, $dbs databases intact"
-              '';
+              script = builtins.readFile ./restore-drill.sh;
             };
           };
 
