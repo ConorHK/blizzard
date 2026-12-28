@@ -28,7 +28,11 @@
         yamllint.enable = true;
         ripsecrets.enable = true;
         ruff.enable = true;
-        shellcheck.enable = true;
+        shellcheck = {
+          enable = true;
+          # shellcheck cannot read zsh.
+          excludes = [ "\\.zsh$" ];
+        };
         statix =
           let
             # statix can't parse pipe operators or flake input repeated-key patterns

@@ -52,7 +52,7 @@
           text = cfg.extraLua;
         };
 
-        wrappers.fish.extraConfig = "alias vim nvim";
+        wrappers.fish.extraConfig = builtins.readFile ./vim.fish;
 
         home = {
           packages = [ cnvim ];
