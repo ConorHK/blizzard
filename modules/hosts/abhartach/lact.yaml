@@ -1,0 +1,22 @@
+# Quiet-gaming tuning for the Radeon RX 7900 XT. Lowering the power cap
+# (default 282W) cuts heat at the source so the firmware fan curve ramps
+# less; the small undervolt claws back the lost performance. Fan control is
+# left to firmware so zero-RPM idle (silent) is preserved.
+version: 6
+daemon:
+  log_level: info
+  admin_group: wheel
+  disable_clocks_cleanup: false
+apply_settings_timer: 5
+current_profile: null
+auto_switch_profiles: false
+gpus:
+  # The GPU key comes from `lact cli list`.
+  "1002:744C-1458:240C-0000:03:00.0":
+    fan_control_enabled: false
+    power_cap: 255.0
+    voltage_offset: -30
+    # VRAM clock switching flickers the 144Hz LG.
+    performance_level: manual
+    power_states:
+      memory_clock: [3]
