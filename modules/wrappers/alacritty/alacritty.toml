@@ -8,10 +8,10 @@ style = "block"
 unfocused_hollow = true
 
 [font]
-size = 10
+size = {{font-size-terminal}}
 
 [font.normal]
-family = "gohu"
+family = "{{font-monospace}}"
 style = "Regular"
 
 [colors.primary]

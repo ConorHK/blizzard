@@ -6,9 +6,9 @@
 **/
 
 :root {
-    --font-primary: Lexend;
-    --font-display: Lexend;
-    --font-code: gohu;
+    --font-primary: {{font-sans-serif}};
+    --font-display: {{font-sans-serif}};
+    --font-code: {{font-monospace}};
 }
 
 :root {

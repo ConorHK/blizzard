@@ -96,7 +96,7 @@
       firefox =
         (pkgs.wrapFirefox pkgs.firefox-unwrapped {
           extraPolicies = policies;
-          extraPrefs = builtins.readFile ./prefs.js;
+          extraPrefs = inputs.self.lib.renderScheme (builtins.readFile ./prefs.js);
           # Vicinae's browser extension talks to this host.
           nativeMessagingHosts = [
             (pkgs.writeTextDir "lib/mozilla/native-messaging-hosts/com.vicinae.vicinae.json" (

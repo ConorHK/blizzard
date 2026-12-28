@@ -1,5 +1,5 @@
-*.faceName: gohu
-*.faceSize: 10
+*.faceName: {{font-monospace}}
+*.faceSize: {{font-size-terminal}}
 *.renderFont: true
 *foreground: #{{base05-hex}}
 *background: #{{base00-hex}}

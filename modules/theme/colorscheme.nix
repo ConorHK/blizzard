@@ -1,5 +1,6 @@
-{ lib, ... }:
+{ config, lib, ... }:
 let
+  inherit (config.flake.lib) fonts;
   base16Scheme = {
     base00 = "#1c1c1c";
     base01 = "#262626";
@@ -19,11 +20,29 @@ let
     base0F = "#87afaf";
   };
 
-  placeholders = map (name: "{{${name}-hex}}") (lib.attrNames base16Scheme);
-  hexes = map (lib.removePrefix "#") (lib.attrValues base16Scheme);
+  # Points at 96 dpi, rounded to whole pixels.
+  px = points: toString (builtins.floor ((points * 4.0 / 3.0) + 0.5));
 
-  # Fills `{{base0X-hex}}` placeholders, which stand for the colour without its `#`.
-  renderScheme = lib.replaceStrings placeholders hexes;
+  # `{{base0X-hex}}` stands for the colour without its `#`.
+  values =
+    lib.mapAttrs' (
+      name: hex: lib.nameValuePair "{{${name}-hex}}" (lib.removePrefix "#" hex)
+    ) base16Scheme
+    // {
+      "{{font-monospace}}" = fonts.monospace;
+      "{{font-sans-serif}}" = fonts.sansSerif;
+      "{{font-serif}}" = fonts.serif;
+      "{{font-emoji}}" = fonts.emoji;
+      "{{font-size-applications}}" = toString fonts.sizes.applications;
+      "{{font-size-terminal}}" = toString fonts.sizes.terminal;
+      "{{font-size-applications-px}}" = px fonts.sizes.applications;
+      "{{font-size-terminal-px}}" = px fonts.sizes.terminal;
+    };
+  placeholders = lib.attrNames values;
+  fills = lib.attrValues values;
+
+  # Fills the colour and font placeholders.
+  renderScheme = lib.replaceStrings placeholders fills;
 
   # Copies a file or directory to the store with every placeholder filled.
   themed =
@@ -33,7 +52,7 @@ let
       chmod -R u+w $out
       find $out -type f -exec sed -i ${
         lib.concatMapStringsSep " " (pair: "-e 's/${pair.fst}/${pair.snd}/g'") (
-          lib.zipLists placeholders hexes
+          lib.zipLists placeholders fills
         )
       } {} +
     '';

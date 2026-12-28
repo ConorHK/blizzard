@@ -12,9 +12,9 @@ pref("sidebar.revamp", false);
 pref("svg.context-properties.content.enabled", true);
 pref("layout.css.has-selector.enabled", true);
 
-// The theme fonts, with sizes in px: 10pt and 12pt at 96 dpi.
-pref("font.name.monospace.x-western", "gohu");
-pref("font.name.sans-serif.x-western", "Lexend");
-pref("font.name.serif.x-western", "Lexend");
-pref("font.size.monospace.x-western", 13);
-pref("font.size.variable.x-western", 16);
+// The theme fonts, with sizes in px.
+pref("font.name.monospace.x-western", "{{font-monospace}}");
+pref("font.name.sans-serif.x-western", "{{font-sans-serif}}");
+pref("font.name.serif.x-western", "{{font-serif}}");
+pref("font.size.monospace.x-western", {{font-size-terminal-px}});
+pref("font.size.variable.x-western", {{font-size-applications-px}});

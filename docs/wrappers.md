@@ -228,8 +228,12 @@ Four things change when config moves into the wrapper:
 - The config rides with the wrapped binary. An alias or script that calls
   the plain nixpkgs binary by store path skips it.
 - Colours in a config file are `{{base0X-hex}}` placeholders, the hex
-  without its `#`. Pass the file or folder through `flake.lib.themed pkgs`
-  and the build fills them from `flake.lib.base16Scheme`
+  without its `#`. Fonts are `{{font-monospace}}`, `{{font-sans-serif}}`,
+  `{{font-serif}}` and `{{font-emoji}}`, and sizes are
+  `{{font-size-terminal}}` and `{{font-size-applications}}` in points, with
+  `-px` versions at 96 dpi. Pass the file or folder through
+  `flake.lib.themed pkgs` and the build fills them from
+  `flake.lib.base16Scheme` and `flake.lib.fonts`
   ([`colorscheme.nix`](../modules/theme/colorscheme.nix)).
 - Shell aliases and fish integration go in the fish wrapper: in
   `config.fish` when every host wants them, in `wrappers.fish.extraConfig`
