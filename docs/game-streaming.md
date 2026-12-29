@@ -60,6 +60,7 @@ Press **`SUPER + SHIFT + M`** (works even while desk monitors are off) or run `s
 2. Pair the DualSense to the Shield via Bluetooth (using Slot 1: hold `PS + Triangle` for 5s when powered off so you can reserve other slots for `abhartach`/`dullahan`).
 3. In **Moonlight Android settings**:
    - Enable **Use PlayStation button as Home/Guide** so the PS button opens the Steam Overlay in-game (`L1 + R1 + Start + Select` force-quits a frozen stream).
+   - Enable **Mouse emulation** (hold **Options/Start** ~2s to toggle right-stick cursor control when a launcher or dialog needs a mouse — Android TV 11 on the Shield does not pass DualSense touchpad swipes over Bluetooth).
    - Enable **HEVC** (and **HDR** if the TV supports HDR10) at **4K 60fps** (wired Ethernet recommended).
 4. Sideload **MacroDroid** onto the Shield (`adb install`) and add one macro:
    - **Trigger**: `Bluetooth Event -> Device Connected` (`DualSense Wireless Controller`)
