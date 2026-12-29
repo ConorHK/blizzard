@@ -1,5 +1,8 @@
+{ inputs, ... }:
 {
   flake.modules.nixos.core = {
+    system.configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null;
+
     time.timeZone = "Europe/Dublin";
     i18n.defaultLocale = "en_IE.UTF-8";
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# Usage: sidebar-run units|jj|network|mixer|bluetooth|backups|flake|volume up|down
+# Usage: sidebar-run units|flake-status|network|mixer|bluetooth|backups|flake|volume up|down
 # Runs the commands behind sidebar clicks and the polled status checks.
 
 # Eww kills click commands after a timeout, so windows start in their own session.
@@ -18,20 +18,24 @@ units() {
     systemctl list-units --state=failed
 }
 
-jj_status() {
-    cd "$HOME/repositories/blizzard" || return
-    jj git fetch --remote origin --branch main
-    jj --no-pager log -r '@ | main@origin | ::main@origin ~ ::@ | ::@ ~ ::main@origin'
+flake_status() {
+    local config_dir=${1:-}
+    check-flake-updates --detail "$HOME/repositories/blizzard" origin main || true
+    if [ -n "$config_dir" ]; then
+        eww --config "$config_dir" poll flake >/dev/null 2>&1 &
+    fi
 }
 
 case ${1:-} in
-    units | jj)
+    units | flake-status)
         what=$1
+        shift
         if [ -z "${SIDEBAR_RUN_POPUP:-}" ]; then
-            SIDEBAR_RUN_POPUP=1 detach alacritty --class alacritty-popup -e "$0" "$what"
+            SIDEBAR_RUN_POPUP=1 detach alacritty --class alacritty-popup -e "$0" "$what" "$@"
             exit 0
         fi
-        if [ "$what" = units ]; then units; else jj_status; fi
+        if [ "$what" = units ]; then units; else flake_status "${1:-}"; fi
+        echo
         read -n 1 -s -r -p "Press any key to exit"
         ;;
     network)
@@ -62,7 +66,7 @@ case ${1:-} in
         echo "$hidden"
         ;;
     *)
-        echo "usage: sidebar-run units|jj|network|mixer|bluetooth|backups|flake|volume" >&2
+        echo "usage: sidebar-run units|flake-status|network|mixer|bluetooth|backups|flake|volume" >&2
         exit 2
         ;;
 esac

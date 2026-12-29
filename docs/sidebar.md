@@ -41,3 +41,9 @@ at most.
 Every module is a command that prints `{"text", "tooltip", "class"}` JSON.
 An empty `text` hides the module. `check-backups` and `check-flake-updates`
 keep their own fixture tests in `tests/wrappers/eww/`.
+
+`check-flake-updates` compares the running system's `configurationRevision`
+(from `nixos-version --configuration-revision`) against `main@origin` in
+`~/repositories/blizzard`. Clicking the module runs `check-flake-updates
+--detail` in a popup and re-polls the badge; `sidebar-flake-refresh.path`
+watches `/run/current-system` to refresh it right after a switch.

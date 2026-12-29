@@ -40,6 +40,7 @@ topLevel@{ inputs, ... }:
           jujutsu
           pkgs.coreutils
           pkgs.git
+          pkgs.jq
           pkgs.openssh
         ];
         # Every path must print JSON and exit 0, so errors are handled by hand.
@@ -85,7 +86,7 @@ topLevel@{ inputs, ... }:
           pkgs.blueman
           check-backups
           check-flake-updates
-          jujutsu
+          pkgs.eww
           pkgs.networkmanager
           pkgs.pwvucontrol
           pkgs.systemd

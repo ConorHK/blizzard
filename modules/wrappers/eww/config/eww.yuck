@@ -40,7 +40,7 @@
       (label :class "separator" :text "﹏﹏﹏")
       (module :name "systemd-failed-units" :data failed :onclick "sidebar-run units")
       (module :name "backup" :data backups)
-      (module :name "system-up-to-date" :data flake :onclick "sidebar-run jj"))))
+      (module :name "system-up-to-date" :data flake :onclick "sidebar-run flake-status ${EWW_CONFIG_DIR}"))))
 
 (defwidget module [name data ?onclick ?onrightclick ?onscroll]
   (eventbox
