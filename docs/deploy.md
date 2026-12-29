@@ -104,5 +104,14 @@ stalled" once the commit has waited `thresholdHours` (12 by default), and
 |---|---|
 | Ship now | Push to `main` and wait for `promote`. Servers pick it up at their next window. |
 | Ship before the window | Once `promote` finishes, run `rebuild <host>` on the host. |
+| Test across one reboot | On systemd-boot/Lanzaboote hosts, run `boot-test` and reboot. Rebooting again reverts and cleans up the test generation; `boot-test keep` (or `nh os switch`) makes it permanent. |
 | Hold a deploy | Do nothing. A red CI run blocks `deployed` on its own. |
 | Roll back | Push a revert to `main`. `deployed` never rewinds, so a revert is the only way back. |
+
+## Boot entries and boot counting
+
+Every host tags `system.nixos.tags` with the flake's short commit hash so
+bootloader entries show which commit built each generation. Lanzaboote hosts
+(`abhartach`, `dullahan`) set `bootCounting.initialTries = 2` and require
+`multi-user.target` before `boot-complete.target`, so a broken generation
+falls back automatically after two failed boots.

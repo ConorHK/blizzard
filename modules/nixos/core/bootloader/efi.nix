@@ -1,7 +1,11 @@
 {
   flake.modules.nixos.efi =
-    { pkgs, ... }:
+    { inputs, pkgs, ... }:
     {
+      imports = [
+        inputs.self.modules.nixos.boot-test
+      ];
+
       environment.systemPackages = with pkgs; [
         efibootmgr
         efitools

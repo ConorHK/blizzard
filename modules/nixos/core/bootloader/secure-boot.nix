@@ -24,6 +24,10 @@
       boot.lanzaboote = {
         enable = true;
         pkiBundle = "/var/lib/sbctl";
+        bootCounting.initialTries = 2;
       };
+
+      # Bless a new boot entry only after multi-user services come up.
+      systemd.targets.boot-complete.after = [ "multi-user.target" ];
     };
 }

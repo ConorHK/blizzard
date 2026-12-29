@@ -1,7 +1,13 @@
-{ inputs, ... }:
+{ inputs, lib, ... }:
+let
+  shortRev = inputs.self.shortRev or inputs.self.dirtyShortRev or null;
+in
 {
   flake.modules.nixos.core = {
-    system.configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null;
+    system = {
+      configurationRevision = inputs.self.rev or inputs.self.dirtyRev or null;
+      nixos.tags = lib.optional (shortRev != null) shortRev;
+    };
 
     time.timeZone = "Europe/Dublin";
     i18n.defaultLocale = "en_IE.UTF-8";
