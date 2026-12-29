@@ -44,8 +44,12 @@
       # Both NICs share the LAN, so otherwise Wi-Fi answers ARP for the wired IP and NetworkManager drops its route as a conflict.
       boot.kernel.sysctl."net.ipv4.conf.all.arp_ignore" = 1;
 
-      # venus advertises our LAN range; keep LAN local.
-      services.tailscale.extraSetFlags = [ "--accept-routes=false" ];
+      services = {
+        # Advertise Sunshine on wired Ethernet only so Moonlight learns enp13s0's WoL MAC instead of Wi-Fi's.
+        avahi.settings.server.allow-interfaces = [ "enp13s0" ];
+        # venus advertises our LAN range; keep LAN local.
+        tailscale.extraSetFlags = [ "--accept-routes=false" ];
+      };
 
       security.sudo.wheelNeedsPassword = false;
 
