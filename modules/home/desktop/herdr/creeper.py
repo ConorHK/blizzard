@@ -16,12 +16,15 @@ MODS = [
     "new-menu",
     "pane",
     "picker",
+    "sheet-pane",
     "spaces",
     "tabs",
     "workspace-chrome",
     "workspace-status",
     "worktree",
 ]
+# Herdr 0.1.12, which the Linux hosts pin, does not ship these.
+NEWER = {"sheet-pane"}
 NAMES = "|".join(map(re.escape, MODS))
 REF = re.compile(rf'\b(mod|name): "({NAMES})"')
 TEXT_SIZE = re.compile(r"text_size\(([^)]*)\)")
@@ -94,6 +97,9 @@ PANE_NAME = (
     ".child(div().flex_none().truncate().max_w(260).font_medium()"
     ".text_color(t.foreground).child(name))"
 )
+SHEET_PANE_NAME = PANE_NAME.replace(
+    "t.foreground", "p.focused ? t.foreground : t.muted"
+)
 # ogham labels a pi session's terminal with its task's link; the header opens it.
 PANE_LINK = """function linkLabel(link) {
   try {
@@ -106,8 +112,9 @@ PANE_LINK = """function linkLabel(link) {
 }
 
 export default class Pane extends View {"""
-PANE_LINK_VAR = """    const pane = p.pane;
-    const labels = linkHerdr.terminals().find((x) => x.address === p.terminal)?.labels ?? {};
+PANE_STATUS = "    const st = p.status;"
+PANE_LINK_VAR = f"""{PANE_STATUS}
+    const labels = linkHerdr.terminals().find((x) => x.address === p.terminal)?.labels ?? {{}};
     const link = labels["ogham.link"];
     const linked = typeof link === "string" && link.startsWith("https://");
     const linkText = labels["ogham.title"] || linkLabel(link);"""
@@ -119,6 +126,17 @@ PANE_LINK_CHIP = """
           linkHerdr.exec(linkHerdr.window()?.platform === "macos" ? "open" : "xdg-open", [link]);
         })
         .child(linkText)))"""
+
+
+def pane_patches(name: str) -> list[tuple[str, str]]:
+    """Return the patches that put the link after the name in a pane header."""
+    return [
+        ("export default class Pane extends View {", PANE_LINK),
+        (PANE_STATUS, PANE_LINK_VAR),
+        (name, name + PANE_LINK_CHIP),
+    ]
+
+
 PATCHES = {
     "menu": [
         (MENU_CHECK, MENU_CHECK + MENU_JJ_CHECK),
@@ -144,16 +162,13 @@ PATCHES = {
     "tabs": [
         (".h(29).px(10).gap(7).rounded(7)", ".h(29).px(10).gap(7).rounded(0)"),
     ],
-    "pane": [
-        ("export default class Pane extends View {", PANE_LINK),
-        ("    const pane = p.pane;", PANE_LINK_VAR),
-        (PANE_NAME, PANE_NAME + PANE_LINK_CHIP),
-    ],
+    "pane": pane_patches(PANE_NAME),
+    "sheet-pane": pane_patches(SHEET_PANE_NAME),
 }
 
 # Imports the patches need, put first in the file once every patch matched; a namespace
 # import never clashes with the names the shipped import line grows.
-IMPORTS = {"pane": 'import * as linkHerdr from "herdr";\n'}
+IMPORTS = dict.fromkeys(("pane", "sheet-pane"), 'import * as linkHerdr from "herdr";\n')
 
 
 def rewrite(source: str) -> str:
@@ -252,11 +267,12 @@ def main() -> int:
     """Write the clones into the Herdr home given as the first argument."""
     home, font = Path(sys.argv[1]), sys.argv[2]
     mods = home / "mods"
-    missing = [m for m in MODS if not (mods / m / "main.js").exists()]
+    shipped = [m for m in MODS if (mods / m / "main.js").exists()]
+    missing = [m for m in MODS if m not in shipped and m not in NEWER]
     if missing:
         print(f"herdr-creeper: start Herdr once first, missing {missing}")
         return 0
-    for name in MODS:
+    for name in shipped:
         clone_mod(mods, name, font)
     layout = pad_hidden(
         square(rename_mods(json.loads((home / "layouts" / "main.json").read_text())))
