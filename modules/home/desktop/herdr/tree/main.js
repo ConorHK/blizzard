@@ -349,10 +349,10 @@ export default class Tree extends View {
   }
 
   machineRow(on, t) {
-    return h_flex().id(`m-${on ?? "local"}`).h(26).flex_none().pl(6).pr(2).pt(4).gap(6).items_center().text_size(ts(11)).text_color(t.dim)
+    return h_flex().id(`m-${on ?? "local"}`).h(26).flex_none().pl(6).pr(6).pt(4).gap(6).items_center().text_size(ts(11)).text_color(t.dim)
       .child(svg(`${ICONS}/${on ? "server" : "monitor"}.svg`).size(12).flex_none())
       .child(div().flex_1().min_w(0).truncate().child(on ?? "This computer"))
-      .child(div().id(`m-new-${on ?? "local"}`).size(22).flex_none().flex().items_center().justify_center().rounded(5)
+      .child(div().id(`m-new-${on ?? "local"}`).size(20).flex_none().flex().items_center().justify_center().rounded(5)
         .hover((s) => s.bg(t.hover).text_color(t.foreground))
         .tooltip(`New space on ${on ?? "this computer"}`)
         .on_click(() => run("space.new", { machine: on ?? "" }))
@@ -425,7 +425,7 @@ export default class Tree extends View {
         : [div().px(8).h(28).text_color(t.dim).child("Loading\u2026")];
     return v_flex().size_full().min_h(0).bg(t.chrome).text_size(ts(13))
       .when(Boolean(font), (el) => el.font_family(font))
-      .when(!collapsed, (el) => el.child(h_flex().h(31).flex_none().pl(16).pr(10).items_center().justify_between().text_size(ts(11.5)).text_color(t.dim)
+      .when(!collapsed, (el) => el.child(h_flex().h(31).flex_none().pl(16).pr(11).items_center().justify_between().text_size(ts(11.5)).text_color(t.dim)
         .child("Spaces")
         .when(!remote.length, (el) => el.child(div().id("space-new").size(26).flex_none().flex().items_center().justify_center().rounded(6)
           .hover((s) => s.bg(t.hover).text_color(t.foreground))
