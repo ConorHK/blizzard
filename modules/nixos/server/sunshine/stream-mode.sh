@@ -61,8 +61,8 @@ cmd_start() {
   systemctl --user stop "$suspend_unit.timer" 2>/dev/null || true
   rm -f "$breakout_flag"
 
+  local was_locked=0 prev_ws=1 prev_sink="" inhibit_pid=""
   if [ ! -f "$state_file" ]; then
-    local was_locked=0 prev_ws=1 prev_sink="" inhibit_pid=""
     if pgrep -x -u "$UID" hyprlock >/dev/null; then
       was_locked=1
     fi
@@ -85,6 +85,8 @@ cmd_start() {
 
     printf 'WAS_LOCKED=%s\nPREV_WS=%s\nPREV_SINK=%s\nINHIBIT_PID=%s\n' \
       "$was_locked" "$prev_ws" "$prev_sink" "$inhibit_pid" > "$state_file"
+  else
+    read_state
   fi
 
   hctl dispatch 'hl.dsp.dpms({ action = "enable" })' >/dev/null || true
@@ -151,8 +153,17 @@ cmd_start() {
 
   hctl eval "hl.workspace_rule({ workspace = \"name:stream\", monitor = \"$target\", default = true })" >/dev/null
   hctl eval 'hl.config({ misc = { vrr = 0 }, input = { follow_mouse = 1 }, cursor = { inactive_timeout = 3 }, general = { gaps_in = 0, gaps_out = 0, border_size = 0 }, animations = { enabled = false } })' >/dev/null
+  # Keep GNOME Keyring unlock prompts off the stream workspace without unlocking the keyring.
+  hctl eval 'hl.window_rule({ match = { class = "^([Gg]cr-prompter|org\\.gnome\\.Gcr\\.Prompter)$" }, workspace = "'"$prev_ws"' silent", no_initial_focus = true })' >/dev/null
   hctl eval 'hl.window_rule({ match = { class = "^(steam)$", initial_title = "^(Steam Big Picture Mode)$" }, workspace = "name:stream", fullscreen = true })' >/dev/null
   hctl eval 'hl.window_rule({ match = { workspace = "name:stream", initial_title = "negative:^(Steam Big Picture Mode)$" }, float = true, center = true })' >/dev/null
+  while read -r addr pinned; do
+    [ -n "$addr" ] || continue
+    if [ "$pinned" = "true" ]; then
+      hctl dispatch "hl.dsp.window.pin({ window = \"$addr\" })" >/dev/null || true
+    fi
+    hctl dispatch "hl.dsp.window.move({ workspace = \"$prev_ws\", window = \"$addr\", silent = true })" >/dev/null || true
+  done < <(hctl clients -j 2>/dev/null | jq -r '.[] | select((.class // "") | test("^(gcr-prompter|org\\.gnome\\.gcr\\.prompter)$"; "i")) | "\(.address) \(.pinned)"' || true)
   hctl dispatch 'hl.dsp.focus({ workspace = "name:stream" })' >/dev/null
 }
 

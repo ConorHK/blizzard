@@ -50,18 +50,22 @@
               hl.monitor({ output = "DP-1", disabled = true })
               hl.workspace_rule({ workspace = "name:stream", monitor = "HDMI-A-2", default = true })
               hl.config({ misc = { vrr = 0 }, input = { follow_mouse = 1 }, cursor = { inactive_timeout = 3 }, general = { gaps_in = 0, gaps_out = 0, border_size = 0 }, animations = { enabled = false } })
+              hl.window_rule({ match = { class = "^([Gg]cr-prompter|org\\.gnome\\.Gcr\\.Prompter)$" }, workspace = "1 silent", no_initial_focus = true })
               hl.window_rule({ match = { class = "^(steam)$", initial_title = "^(Steam Big Picture Mode)$" }, workspace = "name:stream", fullscreen = true })
               hl.window_rule({ match = { workspace = "name:stream", initial_title = "negative:^(Steam Big Picture Mode)$" }, float = true, center = true })
               assert(type(hl.dsp.dpms) == "function")
               assert(type(hl.dsp.focus) == "function")
               assert(type(hl.dsp.exec_cmd) == "function")
               assert(type(hl.dsp.window.move) == "function")
+              assert(type(hl.dsp.window.pin) == "function")
               assert(load([[return hl.dispatch(hl.dsp.dpms({ action = "enable" }))]]))
               assert(load([[return hl.dispatch(hl.dsp.dpms({ action = "disable" }))]]))
               assert(load([[return hl.dispatch(hl.dsp.focus({ workspace = "name:stream" }))]]))
               assert(load([[return hl.dispatch(hl.dsp.focus({ workspace = 1 }))]]))
               assert(load([[return hl.dispatch(hl.dsp.exec_cmd("loginctl lock-session"))]]))
               assert(load([[return hl.dispatch(hl.dsp.window.move({ workspace = "name:stream", window = "0x1234" }))]]))
+              assert(load([[return hl.dispatch(hl.dsp.window.move({ workspace = "1", window = "0x1234", silent = true }))]]))
+              assert(load([[return hl.dispatch(hl.dsp.window.pin({ window = "0x1234" }))]]))
               LUA
               XDG_RUNTIME_DIR=$(mktemp -d) HOME=$(mktemp -d) ${hyprland} --verify-config -c "$lua_cfg"
 
