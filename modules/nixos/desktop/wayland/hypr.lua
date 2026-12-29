@@ -124,6 +124,8 @@ hl.window_rule({
 hl.window_rule({ match = { class = "^(steam)$", initial_title = "^(Steam Big Picture Mode)$" }, fullscreen = true })
 hl.window_rule({ match = { class = "com.saivert.pwvucontrol" }, float = true })
 hl.window_rule({ match = { class = "com.saivert.pwvucontrol" }, center = true })
+hl.window_rule({ match = { class = "com.gabm.satty" }, float = true })
+hl.window_rule({ match = { class = "com.gabm.satty" }, center = true })
 
 hl.bind("SUPER + P", hl.dsp.exec_cmd("@screenshot@"))
 hl.bind("SUPER + R", hl.dsp.exec_cmd("@resize@"))

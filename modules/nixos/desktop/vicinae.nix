@@ -66,28 +66,41 @@ in
         "bitwarden"
       ];
       extensions = genRaycastExtensions extensionNames;
+      scripts = {
+        "screenshot.sh" = pkgs.writeScript "screenshot.sh" (builtins.readFile ./vicinae-screenshot.sh);
+      };
 
     in
     {
       imports = [ install ];
       wrappers.vicinae.enable = true;
 
-      environment.systemPackages = [ pkgs.pulseaudio ];
+      environment = {
+        systemPackages = [ pkgs.pulseaudio ];
 
-      environment.etc = lib.listToAttrs (
-        map (
-          extension: lib.nameValuePair "vicinae/extensions/${extension.name}" { source = extension; }
-        ) extensions
-      );
+        etc =
+          lib.listToAttrs (
+            map (
+              extension: lib.nameValuePair "vicinae/extensions/${extension.name}" { source = extension; }
+            ) extensions
+          )
+          // lib.mapAttrs' (
+            name: source: lib.nameValuePair "vicinae/scripts/${name}" { inherit source; }
+          ) scripts;
+      };
 
-      # Vicinae reads extensions from a fixed path in the home directory.
+      # Vicinae reads extensions and scripts from fixed paths in the home directory.
       # L never replaces one installed by hand, and the /etc targets follow each rebuild.
       systemd.user.tmpfiles.rules = [
         "d %h/.local/share/vicinae/extensions 0755 - - -"
+        "d %h/.local/share/vicinae/scripts 0755 - - -"
       ]
       ++ map (
         name: "L %h/.local/share/vicinae/extensions/${name} - - - - /etc/vicinae/extensions/${name}"
-      ) extensionNames;
+      ) extensionNames
+      ++ map (name: "L %h/.local/share/vicinae/scripts/${name} - - - - /etc/vicinae/scripts/${name}") (
+        lib.attrNames scripts
+      );
 
       systemd.user.services.vicinae = {
         description = "Vicinae server daemon";

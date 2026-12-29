@@ -44,10 +44,14 @@ topLevel: {
         hyprctl dispatch "hl.dsp.window.resize({ x = $size_x, y = $size_y })"
       '';
 
-      screenshot = pkgs.writeShellScriptBin "screenshot" ''
-        #!/usr/bin/env bash
-        ${lib.getExe pkgs.grimblast} save area - | ${lib.getExe pkgs.satty} --actions-on-escape exit -f -
-      '';
+      screenshot = pkgs.writeShellApplication {
+        name = "screenshot";
+        runtimeInputs = [
+          pkgs.grimblast
+          pkgs.satty
+        ];
+        text = builtins.readFile ./screenshot.sh;
+      };
 
       # Firefox titles extension popups only after mapping, past the create-time float rule.
       floatExtensions = pkgs.writeShellScriptBin "float-firefox-extensions" ''
@@ -133,6 +137,8 @@ topLevel: {
       };
 
       config = {
+        environment.systemPackages = [ screenshot ];
+
         programs.hyprland = {
           enable = true;
           package = hyprland;
