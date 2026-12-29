@@ -5,7 +5,7 @@ import { div, svg, PathBuilder } from "gpui-kit";
 import { v_flex, h_flex, Scrollbar, v_virtual_list } from "gpui-base";
 import { spaces, panes, focused, exec, watchFolder, readTextFile, theme, settings, props, shared, setShared, openOverlay, closeOverlay, home, updates } from "herdr";
 import { layoutLanes } from "./lanes.js";
-import { READ, ALL, LABEL, logArgs, ancestorArgs, parseLog, labelsOf, hitLabel, menuFor, menuHeight, revOf,
+import { READ, ALL, LABEL, logArgs, parseLog, labelsOf, hitLabel, menuFor, menuHeight, revOf,
   diffArgs, describeArgs, parseGitDiff, diffRows, jjError, storeRoot, fillWorkspacePaths } from "./jj.js";
 import { perform, showSpace } from "./act.js";
 import { icon } from "./menu.js";
@@ -25,10 +25,8 @@ let zoomedLists;
 const listsZoom = () => zoomedLists ??= (() => { try { const v = updates()?.app?.version; return Boolean(v) && !older(v, "0.1.12"); } catch { return false; } })();
 const GRAPH_MIN = 56;
 const DETAIL_DEFAULT = 320, DETAIL_MIN = 120, DETAIL_ROWS = 3;
-// The header (42), the toolbar (34) and the column headings (24), plus the border.
-const CHROME_H = 102;
-// Bounded so a hung watch or a huge history can't flood jj with ancestry lookups.
-const MAX_LOOKUPS = 40;
+// The header (42) and the column headings (24), plus the border.
+const CHROME_H = 68;
 const COLUMNS = { graph: { width: null, min: 24, side: 1 }, date: { width: 62, min: 36, max: 240, side: -1 },
   author: { width: 120, min: 50, max: 400, side: -1 }, hash: { width: 80, min: 40, max: 200, side: -1 } };
 const withDefaults = (saved) => ({ ...Object.fromEntries(Object.entries(COLUMNS).map(([k, c]) => [k, c.width])), ...saved });
@@ -61,37 +59,14 @@ const keep = (map, key, value, max) => { map.delete(key); map.set(key, value); i
 // A layout with a one-size bitmap font passes that font, its size and its glyph advance.
 const look = () => ({ size: props()?.size ?? null, font: props()?.font ?? null, advance: props()?.advance ?? 0.6 });
 
-// Parents outside the shown set join their nearest shown ancestors with a
-// dashed line, or end in a stub when none is shown, as `jj log` draws them.
-async function connect(commits, revset, jj) {
-  const shown = new Set(commits.map((c) => c.hash));
-  const missing = [...new Set(commits.flatMap((c) => c.parents.filter((p) => !shown.has(p))))];
-  const found = new Map();
-  await Promise.all(missing.slice(0, MAX_LOOKUPS).map(async (p) => {
-    const r = await jj(ancestorArgs(p, revset));
-    found.set(p, r.code === 0 ? r.stdout.split("\n").filter(Boolean) : []);
-  }));
-  for (const c of commits) {
-    if (c.parents.every((p) => shown.has(p))) continue;
-    const parents = [], indirect = new Set();
-    for (const p of c.parents) {
-      if (shown.has(p)) { if (!parents.includes(p)) parents.push(p); continue; }
-      for (const a of found.get(p) ?? []) if (!parents.includes(a)) { parents.push(a); indirect.add(a); }
-    }
-    c.elided = c.parents.some((p) => !shown.has(p) && !(found.get(p)?.length));
-    c.parents = parents; c.indirect = indirect;
-  }
-  return [...found].map(([p, a]) => `${p}:${a.join(",")}`).join(" ");
-}
-
 // Everything the table shows for a folder, in one round of jj calls.
-async function readFolder(cwd, on, { all, limit }) {
+async function readFolder(cwd, on, { limit }) {
   const jj = (args) => exec("jj", args, { cwd, on });
-  const [top, log, wc, op, remotes, config] = await Promise.all([
-    jj(["root", ...READ]), jj(logArgs({ revset: all ? ALL : null, limit: limit + 1 })),
+  const [top, log, wc, op, remotes] = await Promise.all([
+    jj(["root", ...READ]), jj(logArgs({ revset: ALL, limit: limit + 1 })),
     jj(["log", ...READ, "--no-graph", "-r", "@", "-T", String.raw`change_id ++ "\0" ++ change_id.shortest(8)`]),
     jj(["op", "log", ...READ, "--no-graph", "-n", "1", "-T", "id"]),
-    jj(["git", "remote", "list", ...READ]), all ? null : jj(["config", "get", "revsets.log", ...READ])]);
+    jj(["git", "remote", "list", ...READ])]);
   if (top.code !== 0) return { state: "norepo", cwd, on };
   if (log.code !== 0) throw new Error(jjError(log));
   const root = top.stdout.trim(), parsed = parseLog(log.stdout), base = parsed.slice(0, limit);
@@ -99,21 +74,19 @@ async function readFolder(cwd, on, { all, limit }) {
     const pointer = (await readTextFile(`${root}/.jj/repo`, { on }).catch(() => null))?.trim();
     fillWorkspacePaths(parsed, storeRoot(root, pointer));
   }
-  const revset = all ? ALL : (config?.code === 0 && config.stdout.trim()) || "@ | ancestors(immutable_heads().., 2) | trunk()";
-  const ancestry = all ? "" : await connect(base, revset, jj);
   const [wcChange, wcShort] = wc.code === 0 ? wc.stdout.split("\0") : [null, null];
   return {
     root, on, cwd, base, limit, hasMore: parsed.length > limit,
     wcChange, wcShort, op: op.stdout.trim(),
     remoteNames: remotes.code === 0 ? remotes.stdout.split("\n").filter(Boolean).map((l) => l.split(/\s+/)[0]) : [],
-    signature: [log.stdout, ancestry, wc.stdout, remotes.stdout].join("\0"), scope: String(all),
+    signature: [log.stdout, wc.stdout, remotes.stdout].join("\0"),
   };
 }
 
 const folderState = () => ({
   state: "loading", root: null, on: null, cwd: null, error: null,
   base: [], commits: [], rows: [], lanes: 1, labels: new Map(), index: new Map(), hasMore: false, limit: PAGE, ctx: null,
-  wcChange: null, wcShort: null, op: null, remoteNames: [], signature: null, scope: null, moreAsked: null,
+  wcChange: null, wcShort: null, op: null, remoteNames: [], signature: null, moreAsked: null,
   selected: null, details: null, diff: null,
 });
 
@@ -123,7 +96,7 @@ export class Graph {
     // A scrollbar finds its list by name: each copy needs its own.
     this.listId = `jj-rows-${Math.random().toString(36).slice(2)}`;
     this.diffId = `${this.listId}-diff`;
-    this.all = false; this.remotes = true; this.wide = false; this.narrow = false; this.graphMax = 160; this.scale = null;
+    this.wide = false; this.narrow = false; this.graphMax = 160; this.scale = null;
     this.watchToken = 0; this.seenChange = shared("jj-graph.changed");
     this.cols = withDefaults(); this.drag = null;
     this.detail = Number(shared("jj-graph.details")) || 0; this.seenDetail = this.detail;
@@ -148,19 +121,19 @@ export class Graph {
     const { cwd, on } = location(this.folder), context = this.key();
     if (context !== this.context) { this.context = context; this.reset(); this.loading = null; }
     if (!cwd) { this.state = "nofolder"; return; }
-    const { all, limit } = this;
+    const { limit } = this;
     if (this.loading?.key === context) { this.again = true; return; }
     const id = this.loadSeq = (this.loadSeq ?? 0) + 1;
     this.loading = { key: context, id }; this.again = false;
     const stale = () => this.loadSeq !== id || this.key() !== context;
     cx.spawn(async (cx) => {
       try {
-        const read = await readFolder(cwd, on, { all, limit });
+        const read = await readFolder(cwd, on, { limit });
         if (stale()) return;
         if (read.state === "norepo") { this.reset(); Object.assign(this, read); return; }
         if (!on) this.watch(read.root, cx);
         const shown = this.state === "ready" || this.state === "empty";
-        if (shown && read.signature === this.signature && read.scope === this.scope) { this.op = read.op; return; }
+        if (shown && read.signature === this.signature) { this.op = read.op; return; }
         Object.assign(this, read);
         this.build();
       } catch (e) {
@@ -180,7 +153,7 @@ export class Graph {
     this.commits = commits; this.rows = rows; this.lanes = width;
     const { advance, size } = look();
     const workspaces = commits.flatMap((c) => c.refs).filter((r) => r.kind === "workspace").length > 1;
-    this.labels = new Map(commits.map((c) => [c.hash, labelsOf(c, this.remotes, size ? size * advance : LABEL.CHAR, workspaces)]));
+    this.labels = new Map(commits.map((c) => [c.hash, labelsOf(c, true, size ? size * advance : LABEL.CHAR, workspaces)]));
     this.index = new Map(commits.map((c, i) => [c.hash, i]));
     this.ctx = { root: this.root, on: this.on, wcChange: this.wcChange, wcShort: this.wcShort, remotes: this.remoteNames, text: { font: look().font, size: look().size } };
     this.state = commits.length ? "ready" : "empty"; this.error = null;
@@ -250,8 +223,6 @@ export class Graph {
   }
 
   loadMore(cx) { this.limit += PAGE; this.refresh(cx); cx.notify(); }
-  setScope(all, cx) { if (this.all !== all) { this.all = all; this.limit = PAGE; this.refresh(cx); } cx.notify(); }
-  setRemotes(cx) { this.remotes = !this.remotes; if (this.root) this.build(); cx.notify(); }
 
   run(action, flag, cx) {
     if (this[flag] || !this.ctx) return;
@@ -462,7 +433,7 @@ export class Graph {
     const commit = this.commits[i], row = this.rows[i], color = colors[row.lane % colors.length];
     const fg = commit.immutable ? t.muted : t.foreground;
     const tag = (text, c) => div().flex_none().text_color(c).child(text);
-    const names = commit.refs.filter((r) => r.kind !== "remote" || this.remotes).map((r) => r.name);
+    const names = commit.refs.map((r) => r.name);
     const hover = [commit.root ? "root()" : commit.subject || "(no description set)", ...(names.length ? [names.join(", ")] : [])].join("  |  ");
     return h_flex().id(`c-${commit.hash}`).tooltip(hover).w_full().h(this.rowH()).flex_none().pr(10).gap(LABEL.GAP).items_center().overflow_hidden()
       .when(commit.wc, (e) => e.bg(t.accent + "14")).when(this.selected === commit.hash, (e) => e.bg(t.selected)).hover((s) => s.bg(t.hover))
@@ -504,21 +475,6 @@ export class Graph {
       .when(Boolean(overlay), (e) => e.child(h_flex().id("jj-close").tooltip("Close").h(24).px(7).flex_none().items_center().rounded(6).cursor_pointer()
         .text_color(t.muted).hover((s) => s.bg(t.hover).text_color(t.foreground))
         .on_mouse_down("left", (_e, cx) => cx.stop_propagation()).on_click(() => closeOverlay(overlay)).child("×")));
-  }
-
-  toolbar(t) {
-    const segment = (id, text, on, action) => div().id(id).h(22).px(9).flex().items_center().rounded(5).cursor_pointer()
-      .bg(on ? t.raised : t.background).text_color(on ? t.foreground : t.muted).when(on, (e) => e.border_1().border_color(t.border))
-      .hover((s) => s.text_color(t.foreground)).on_click(action).child(text);
-    return h_flex().h(34).flex_none().px(10).gap(8).items_center().border_b(1).border_color(t.border)
-      .child(h_flex().p(2).gap(2).rounded(7).bg(t.background).border_1().border_color(t.border)
-        .child(segment("jj-log", "Log", !this.all, (_e, cx) => this.setScope(false, cx)))
-        .child(segment("jj-all", "All", this.all, (_e, cx) => this.setScope(true, cx))))
-      .child(h_flex().id("jj-remotes").h(24).px(6).gap(6).items_center().rounded(6).cursor_pointer().text_color(t.muted)
-        .hover((s) => s.bg(t.hover).text_color(t.foreground)).on_click((_e, cx) => this.setRemotes(cx))
-        .child(div().size(13).rounded(3).border_1().border_color(this.remotes ? t.accent : t.input).when(this.remotes, (e) => e.bg(t.accent)).flex().items_center().justify_center()
-          .when(this.remotes, (e) => e.child(svg(icon("check")).size(10).text_color(t.accent_foreground))))
-        .child("Remotes"));
   }
 
   columns(t, width) {
@@ -644,7 +600,7 @@ export class Graph {
     const t = theme(), { font, size } = look(), ready = this.state === "ready", overlay = props()?.overlay;
     // In a window, presses on the body stay with the mod; the header is left to drag it by.
     const body = v_flex().flex_1().min_h(0).when(Boolean(overlay), (e) => e.on_mouse_down("left", (_e, cx) => cx.stop_propagation()))
-      .when(ready, (e) => e.child(this.toolbar(t)).child(this.columns(t, this.graphWidth())).child(this.list(t))
+      .when(ready, (e) => e.child(this.columns(t, this.graphWidth())).child(this.list(t))
         .when(Boolean(this.selected), (el) => el.child(this.detailsPane(t))))
       .when(!ready, (e) => e.child(this.empty(t)));
     return v_flex().id("jj-graph").size_full().min_h(0).overflow_hidden().bg(t.background).border_1().border_color(t.border)

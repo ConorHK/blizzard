@@ -31,12 +31,6 @@ export function logArgs({ revset, limit }) {
   return ["log", ...READ, "--no-graph", ...(revset ? ["-r", revset] : []), "-n", String(limit), "-T", TEMPLATE];
 }
 
-// The nearest shown ancestors of a commit outside the shown set, as jj's own graph finds them.
-export function ancestorArgs(hash, revset) {
-  if (!commitId(hash)) throw new Error("Invalid commit identity");
-  return ["log", ...READ, "--no-graph", "-r", `heads(::${hash} & (${revset}))`, "-T", String.raw`commit_id ++ "\n"`];
-}
-
 const list = (s) => (s ? s.split("\x1f") : []);
 
 export function parseLog(text) {
