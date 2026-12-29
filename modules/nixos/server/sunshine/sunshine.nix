@@ -128,6 +128,8 @@
         boot = {
           # Preload uhid so Sunshine's udev rule sets uaccess on /dev/uhid at boot.
           kernelModules = [ "uhid" ];
+          # Reserve Sunshine's port block so outbound sockets cannot claim 47984 from Linux's ephemeral range at boot.
+          kernel.sysctl."net.ipv4.ip_local_reserved_ports" = "47984-48010";
           initrd.extraFirmwarePaths = lib.mkIf (cfg.virtualOutput != null) [ "edid/sunshine.bin" ];
           kernelParams = lib.mkIf (cfg.virtualOutput != null) [
             "drm.edid_firmware=${cfg.virtualOutput}:edid/sunshine.bin"
