@@ -12,10 +12,17 @@ _: {
 
       cleanup = pkgs.writeShellApplication {
         name = "disk-cleanup";
-        runtimeInputs = [ config.nix.package ] ++ lib.optional podman.enable podman.package;
+        runtimeInputs = [
+          config.nix.package
+          pkgs.coreutils
+          pkgs.getent
+          pkgs.util-linux
+        ]
+        ++ lib.optional podman.enable podman.package;
         runtimeEnv = {
           DISK_GC_OPTIONS = cfg.gcOptions;
           DISK_PRUNE_IMAGES = lib.boolToString podman.enable;
+          DISK_PODMAN_USERS = lib.concatStringsSep " " cfg.podmanUsers;
         };
         text = builtins.readFile ./disk-cleanup.sh;
       };
@@ -64,6 +71,12 @@ _: {
           type = lib.types.str;
           default = config.nix.gc.options;
           description = "Arguments to nix-collect-garbage during cleanup.";
+        };
+
+        podmanUsers = lib.mkOption {
+          type = lib.types.listOf lib.types.str;
+          default = [ ];
+          description = "Users whose rootless podman images cleanup prunes.";
         };
       };
 

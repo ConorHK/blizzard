@@ -18,6 +18,7 @@
         driver.extraGroups = [ "containers" ];
       };
       users.groups.containers = { };
+      blizzard.diskAlerts.podmanUsers = [ "containers" ];
 
       # A PAM session gets the activation the containers user's own XDG_RUNTIME_DIR,
       # so sd-switch reaches its bus and restarts changed containers. `%U` cannot be
