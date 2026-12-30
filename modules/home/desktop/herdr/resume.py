@@ -22,6 +22,7 @@ KEEP_S = 7 * 86400
 AGENTS = {
     "pi": ("pi.session", lambda s: ["pi", "--session", s]),
     "claude-code": ("claude.session", lambda s: ["claude", "--resume", s]),
+    "antigravity": ("antigravity.session", lambda s: ["agy", "--conversation", s]),
 }
 
 
