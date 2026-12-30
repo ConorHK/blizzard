@@ -7,6 +7,9 @@ in
   flake.modules.nixos = {
     ncps =
       { config, lib, ... }:
+      let
+        dataDir = "${config.blizzard.storage.data}/ncps";
+      in
       {
         services.ncps = {
           enable = true;
@@ -15,6 +18,7 @@ in
             hostName = config.networking.hostName;
             # Clients then trust the upstream signatures already in nix.settings.
             signNarinfo = false;
+            storage.local = dataDir;
             maxSize = "100G";
             lru.schedule = "0 4 * * *";
             upstream = {
@@ -25,6 +29,9 @@ in
             };
           };
         };
+
+        # The cache refills from upstream on demand.
+        blizzard.backup.jobs.service-data.exclude = [ dataDir ];
       };
 
     ncps-client.nix.settings.substituters = [ "${url}?priority=0" ];
