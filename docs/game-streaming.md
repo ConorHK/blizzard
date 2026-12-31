@@ -19,9 +19,12 @@ Moonlight connects to abhartach
        - switches to dedicated workspace `name:stream` with VRR off and float+center rules
          for windowed games/launchers
   -> app cmd: sunshine-big-picture
-       - opens Steam Big Picture on `name:stream`
-       - watches Hyprland's IPC socket and exits when Big Picture closes,
-         causing Sunshine to cleanly end the Moonlight stream
+       - stops any desktop Steam instance and runs Steam Big Picture inside
+         `gamescope -e` (matching the stream monitor's resolution, FPS, and HDR
+         via `gamescope-wsi`) fullscreen on `name:stream` so gamescope composites
+         both Big Picture and the in-game overlay directly
+       - exits when Steam/gamescope exits, causing Sunshine to cleanly end the
+         Moonlight stream
   -> global_prep_cmd.undo: stream-mode stop --remote
        - releases systemd-inhibit, reloads Hyprland (restores DP-1/DP-2 and normal tiling),
          restores workspace, PipeWire sink, dunst, and sidebar

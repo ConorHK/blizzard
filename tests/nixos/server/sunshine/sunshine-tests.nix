@@ -42,6 +42,10 @@
               jq -e 'any(.apps[]; .name == "Steam Big Picture" and (.cmd | contains("sunshine-big-picture")) and ."auto-detach" == false and ."wait-all" == false and ((.detached // []) | length == 0))' \
                 ${appsJson} >/dev/null
 
+              ${lib.optionalString (nixos.config.programs.gamescope.enable or false) ''
+                grep -q "${nixos.config.programs.gamescope.package}/bin" ${cfg.bigPicturePackage}/bin/sunshine-big-picture
+              ''}
+
               # Verify every Hyprland Lua config/dispatch expression emitted by stream-mode and sunshine-big-picture.
               lua_cfg=$(mktemp --suffix=.lua)
               cat > "$lua_cfg" <<'LUA'
@@ -51,8 +55,9 @@
               hl.workspace_rule({ workspace = "name:stream", monitor = "HDMI-A-2", default = true })
               hl.config({ misc = { vrr = 0 }, input = { follow_mouse = 1 }, cursor = { inactive_timeout = 3 }, general = { gaps_in = 0, gaps_out = 0, border_size = 0 }, animations = { enabled = false } })
               hl.window_rule({ match = { class = "^([Gg]cr-prompter|org\\.gnome\\.Gcr\\.Prompter)$" }, workspace = "1 silent", no_initial_focus = true })
+              hl.window_rule({ match = { class = "^(gamescope)$" }, workspace = "name:stream", fullscreen = true })
               hl.window_rule({ match = { class = "^(steam)$", initial_title = "^(Steam Big Picture Mode)$" }, workspace = "name:stream", fullscreen = true })
-              hl.window_rule({ match = { workspace = "name:stream", initial_title = "negative:^(Steam Big Picture Mode)$" }, float = true, center = true })
+              hl.window_rule({ match = { workspace = "name:stream", class = "negative:^(gamescope)$", initial_title = "negative:^(Steam Big Picture Mode)$" }, float = true, center = true })
               assert(type(hl.dsp.dpms) == "function")
               assert(type(hl.dsp.focus) == "function")
               assert(type(hl.dsp.exec_cmd) == "function")

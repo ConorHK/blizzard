@@ -72,6 +72,7 @@
           pkgs.socat
           pkgs.util-linux
         ]
+        ++ lib.optional config.programs.gamescope.enable config.programs.gamescope.package
         ++ lib.optional config.programs.steam.enable config.programs.steam.package;
         text = builtins.readFile ./big-picture.sh;
       };

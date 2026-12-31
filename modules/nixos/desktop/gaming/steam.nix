@@ -18,6 +18,7 @@ let
   gamescope = {
     programs.gamescope = {
       enable = true;
+      enableWsi = true;
       # Steam's bwrap sandbox sets NoNewPrivs, so the capSysNice wrapper fails with EPERM.
       capSysNice = false;
       args = [
@@ -48,12 +49,8 @@ let
         gamescopeSession.enable = true;
         platformOptimizations.enable = true;
         extraCompatPackages = [ pkgs.proton-ge-bin ];
-        # Proton defaults to XWayland (no HDR); Wayland lets games expose HDR on HDR displays.
         package = pkgs.steam.override {
-          extraEnv = {
-            PROTON_ENABLE_WAYLAND = "1";
-            PROTON_ENABLE_HDR = "1";
-          };
+          extraProfile = builtins.readFile ./steam-profile.sh;
         };
       };
     };

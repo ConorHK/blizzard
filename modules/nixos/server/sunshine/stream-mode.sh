@@ -2,6 +2,7 @@
 set -euo pipefail
 state_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/sunshine-stream"
 state_file="$state_dir/state"
+display_file="$state_dir/display"
 lock_file="$state_dir/lock"
 breakout_flag="$state_dir/local-breakout"
 watcher_pid_file="$state_dir/watcher.pid"
@@ -146,6 +147,19 @@ cmd_start() {
     hctl eval "hl.monitor({ output = \"$target\", disabled = false, mode = \"$mode\", position = \"auto\", scale = \"1\" })" >/dev/null
   fi
 
+  local actual_w="$w" actual_h="$h" actual_fps="$f" hdr_flag=0
+  if [ "$hdr" = "true" ] || [ "$hdr" = "1" ]; then
+    hdr_flag=1
+  fi
+  local mon_dims
+  mon_dims=$(hctl monitors -j 2>/dev/null | jq -r --arg o "$target" \
+    '.[] | select(.name == $o) | "\(.width) \(.height) \(.refreshRate | round)"' | head -n1 || true)
+  if [ -n "$mon_dims" ]; then
+    read -r actual_w actual_h actual_fps <<<"$mon_dims"
+  fi
+  printf 'STREAM_WIDTH=%s\nSTREAM_HEIGHT=%s\nSTREAM_FPS=%s\nSTREAM_HDR=%s\n' \
+    "$actual_w" "$actual_h" "$actual_fps" "$hdr_flag" > "$display_file"
+
   for out in "${physical_outputs[@]}"; do
     [ "$out" = "$target" ] && continue
     hctl eval "hl.monitor({ output = \"$out\", disabled = true })" >/dev/null || true
@@ -155,8 +169,9 @@ cmd_start() {
   hctl eval 'hl.config({ misc = { vrr = 0 }, input = { follow_mouse = 1 }, cursor = { inactive_timeout = 3 }, general = { gaps_in = 0, gaps_out = 0, border_size = 0 }, animations = { enabled = false } })' >/dev/null
   # Keep GNOME Keyring unlock prompts off the stream workspace without unlocking the keyring.
   hctl eval 'hl.window_rule({ match = { class = "^([Gg]cr-prompter|org\\.gnome\\.Gcr\\.Prompter)$" }, workspace = "'"$prev_ws"' silent", no_initial_focus = true })' >/dev/null
+  hctl eval 'hl.window_rule({ match = { class = "^(gamescope)$" }, workspace = "name:stream", fullscreen = true })' >/dev/null
   hctl eval 'hl.window_rule({ match = { class = "^(steam)$", initial_title = "^(Steam Big Picture Mode)$" }, workspace = "name:stream", fullscreen = true })' >/dev/null
-  hctl eval 'hl.window_rule({ match = { workspace = "name:stream", initial_title = "negative:^(Steam Big Picture Mode)$" }, float = true, center = true })' >/dev/null
+  hctl eval 'hl.window_rule({ match = { workspace = "name:stream", class = "negative:^(gamescope)$", initial_title = "negative:^(Steam Big Picture Mode)$" }, float = true, center = true })' >/dev/null
   while read -r addr pinned; do
     [ -n "$addr" ] || continue
     if [ "$pinned" = "true" ]; then
@@ -191,7 +206,7 @@ cmd_stop() {
     rm -f "$watcher_pid_file"
   fi
 
-  if command -v steam >/dev/null 2>&1 && pgrep -x -u "$UID" steam >/dev/null; then
+  if command -v steam >/dev/null 2>&1 && pgrep -x -u "$UID" steam >/dev/null && ! pgrep -x -u "$UID" gamescope >/dev/null; then
     setsid steam steam://close/bigpicture </dev/null >/dev/null 2>&1 9>&- || true
   fi
 
@@ -218,7 +233,7 @@ cmd_stop() {
   fi
   systemctl --user restart sidebar.service 2>/dev/null || true
 
-  rm -f "$state_file" "$breakout_flag"
+  rm -f "$state_file" "$display_file" "$breakout_flag"
 
   if [ "$is_local" -eq 1 ]; then
     systemctl --user stop "$suspend_unit.timer" 2>/dev/null || true
