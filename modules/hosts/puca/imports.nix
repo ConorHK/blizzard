@@ -28,7 +28,6 @@ in
       backup
       backup-b2
       backup-secrets
-      bluetooth
       ncps-client
       github-nix-access
       grub-boot
@@ -38,6 +37,7 @@ in
       nginx
       podman
       server-users
+      usbip-server
       failed-units
     ];
   };

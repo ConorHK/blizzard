@@ -13,11 +13,18 @@
         restic-env.rekeyFile = ./secrets/restic-env.age;
       };
 
-      blizzard.backup.jobs.service-data = {
-        # Rootful podman writes the config as root.
-        user = "root";
-        passwordFile = config.age.secrets.restic-password.path;
-        environmentFile = config.age.secrets.restic-env.path;
+      blizzard = {
+        backup.jobs.service-data = {
+          # Rootful podman writes the config as root.
+          user = "root";
+          passwordFile = config.age.secrets.restic-password.path;
+          environmentFile = config.age.secrets.restic-env.path;
+        };
+        usbip = {
+          # Export the living-room TP-Link UB500 Bluetooth dongle to abhartach for native DualSense input.
+          export = [ "2357:0604" ];
+          allowedClients = [ "192.168.0.37" ];
+        };
       };
 
       # Moves pre-quadlet state; drop once migrated.

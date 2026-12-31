@@ -32,6 +32,12 @@
           fallbackOutput = "DP-1";
           suspendDelay = "15m";
         };
+        usbip.attach = [
+          {
+            host = "192.168.0.165";
+            usbId = "2357:0604";
+          }
+        ];
       };
 
       networking = {

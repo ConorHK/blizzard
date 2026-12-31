@@ -123,7 +123,7 @@ cmd_start() {
   mode=$(select_mode "$target" "$w" "$h" "$f")
   [ -n "$mode" ] || mode=preferred
 
-  if [ "$hdr" = "true" ]; then
+  if [ "$hdr" = "true" ] || [ "$hdr" = "1" ]; then
     hctl eval "hl.monitor({ output = \"$target\", disabled = false, mode = \"$mode\", position = \"auto\", scale = \"1\", bitdepth = 10, cm = \"hdr\" })" >/dev/null
   else
     hctl eval "hl.monitor({ output = \"$target\", disabled = false, mode = \"$mode\", position = \"auto\", scale = \"1\" })" >/dev/null

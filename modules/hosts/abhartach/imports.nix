@@ -30,6 +30,7 @@
       secure-boot
       ssh-client
       sunshine
+      usbip-client
       virtualization
     ];
   };

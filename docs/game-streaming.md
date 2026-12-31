@@ -50,6 +50,13 @@ Press **`SUPER + SHIFT + M`** (works even while desk monitors are off) or run `s
 - Pair a new client once via Sunshine's web UI on port `47990`.
 - Away from home, the tailnet ACL ([modules/tailnet/acl.nix](../modules/tailnet/acl.nix)) allows `tag:workstation` and `tag:client` to reach Sunshine's ports on `abhartach`.
 
+## Living room Bluetooth via USB/IP (`puca` -> `abhartach`)
+
+Android TV 11 on the Shield intercepts the DualSense PS button as `KEYCODE_HOME` and drops touchpad/gyro features over Bluetooth. Instead, `puca` (`192.168.0.165`, near the couch) exports its TP-Link UB500 USB Bluetooth dongle (`2357:0604`) over Linux `usbip` (`usbip-server`) strictly to `abhartach` (`192.168.0.37`), which attaches it via `usbip-client` (`usbip-attach-2357-0604.service`) as a local Bluetooth adapter (`hci1`).
+
+- `usbip-attach-2357-0604.service` cleanly detaches before sleep and re-attaches on boot/resume (and auto-recovers if `puca` reboots); a udev rule disables USB autosuspend on attached interfaces because `vhci_hcd` does not propagate remote wakeup for idle Bluetooth reconnects.
+- Pair the DualSense directly to the UB500 adapter on `abhartach` (`bluetoothctl` → `list` → `select <UB500-MAC>` → `pair`/`trust`/`connect`) for native Linux `hid-playstation` support (PS button opens Steam Overlay, touchpad, gyro, haptics, and multi-controller co-op).
+
 ## Living room trigger (DualSense -> Shield -> Home Assistant)
 
 `puca` (`192.168.0.165`) runs Home Assistant on the same LAN as `abhartach` (`74:56:3c:b6:f0:7e`) and the NVIDIA Shield, so it can send Wake-on-LAN directly and launch Moonlight straight into Steam Big Picture via ADB.
