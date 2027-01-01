@@ -6,7 +6,12 @@ in
 {
   flake.modules.nixos = {
     ncps =
-      { config, lib, ... }:
+      {
+        config,
+        lib,
+        pkgs,
+        ...
+      }:
       let
         dataDir = "${config.blizzard.storage.data}/ncps";
       in
@@ -27,6 +32,17 @@ in
               );
               publicKeys = lib.unique config.nix.settings.trusted-public-keys;
             };
+          };
+        };
+
+        # /storage/data is owned by containers, so tmpfiles rejects a nested rule under ncps-owned dataDir.
+        systemd = {
+          tmpfiles.settings.ncps."${dataDir}/db" = lib.mkForce { };
+          services.ncps.serviceConfig = {
+            ExecStartPre = lib.mkOrder 100 [
+              "${lib.getExe' pkgs.coreutils "install"} -d -m 0700 ${dataDir}/db"
+            ];
+            ReadWritePaths = lib.mkForce [ dataDir ];
           };
         };
 
