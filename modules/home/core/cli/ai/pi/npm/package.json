@@ -3,7 +3,7 @@
   "private": true,
   "dependencies": {
     "pi-ask-user": "0.19.0",
-    "pi-btw": "0.11.1",
+    "pi-btw": "0.12.0",
     "pi-claude-bridge": "0.13.4",
     "pi-hermes-memory": "0.15.0",
     "pi-mcp-adapter": "7.0.1",
